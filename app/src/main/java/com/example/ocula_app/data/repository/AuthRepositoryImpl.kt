@@ -10,6 +10,7 @@ import com.example.ocula_app.core.network.TokenHolder
 import com.example.ocula_app.data.remote.auth.AuthApi
 import com.example.ocula_app.data.remote.auth.AuthResponseDto
 import com.example.ocula_app.data.remote.auth.LogoutRequestDto
+import com.example.ocula_app.data.remote.auth.RegisterStudentRequestDto
 import com.example.ocula_app.data.remote.auth.RegisterTeacherRequestDto
 import com.example.ocula_app.data.remote.auth.StudentLoginRequestDto
 import com.example.ocula_app.data.remote.auth.TeacherLoginRequestDto
@@ -95,6 +96,20 @@ class AuthRepositoryImpl(
                 displayName = displayName,
                 email = email,
                 password = password,
+            ),
+        )
+    }
+
+    override suspend fun registerStudent(
+        displayName: String,
+        studentCode: String,
+        pin: String,
+    ): AppResult<AuthUser> = executeAuth {
+        authApi.registerStudent(
+            RegisterStudentRequestDto(
+                displayName = displayName,
+                studentCode = studentCode,
+                pin = pin,
             ),
         )
     }

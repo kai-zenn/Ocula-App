@@ -23,6 +23,13 @@ data class RegisterTeacherRequestDto(
 )
 
 @Serializable
+data class RegisterStudentRequestDto(
+    @SerialName("display_name") val displayName: String,
+    @SerialName("student_code") val studentCode: String,
+    val pin: String,
+)
+
+@Serializable
 data class RefreshRequestDto(
     @SerialName("refresh_token") val refreshToken: String,
 )
@@ -43,6 +50,7 @@ data class AuthUserDto(
 
 @Serializable
 data class AuthResponseDto(
+    @SerialName("token_type") val tokenType: String? = null,
     @SerialName("access_token") val accessToken: String,
     @SerialName("refresh_token") val refreshToken: String,
     @SerialName("access_token_expires_in") val accessTokenExpiresIn: Long,

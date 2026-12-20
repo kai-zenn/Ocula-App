@@ -23,6 +23,11 @@ interface AuthApi {
         @Body body: RegisterTeacherRequestDto,
     ): Response<ApiEnvelope<AuthResponseDto>>
 
+    @POST("api/v1/auth/student/register")
+    suspend fun registerStudent(
+        @Body body: RegisterStudentRequestDto,
+    ): Response<ApiEnvelope<AuthResponseDto>>
+
     @POST("api/v1/auth/logout")
     suspend fun logout(
         @Body body: LogoutRequestDto,
