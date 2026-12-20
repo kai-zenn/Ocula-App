@@ -21,18 +21,27 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val debugApiBaseUrl = (project.findProperty("OCULA_API_BASE_URL_DEBUG") as String?)
+        ?: "http://10.0.2.2:8080/"
+
     buildTypes {
         release {
             optimization {
                 enable = false
             }
+            buildConfigField("String", "API_BASE_URL", "\"https://api.example.com/\"")
+        }
+        debug {
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 }
