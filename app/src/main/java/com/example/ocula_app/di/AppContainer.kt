@@ -1,15 +1,32 @@
 package com.example.ocula_app.di
 
 import android.content.Context
+import android.util.Log
 import com.example.ocula_app.BuildConfig
 import com.example.ocula_app.core.network.ApiErrorParser
 import com.example.ocula_app.core.network.AuthHeaderInterceptor
 import com.example.ocula_app.core.network.NetworkClients
 import com.example.ocula_app.core.network.NetworkJson
 import com.example.ocula_app.core.network.RequestIdInterceptor
+import com.example.ocula_app.core.network.SessionEventSink
+import com.example.ocula_app.core.network.TokenAuthenticator
 import com.example.ocula_app.core.network.TokenHolder
+import com.example.ocula_app.data.local.session.AndroidKeystoreSessionCrypto
+import com.example.ocula_app.data.local.session.EncryptedSessionStore
+import com.example.ocula_app.data.local.session.JsonSessionSerializer
+import com.example.ocula_app.data.local.session.SessionCrypto
+import com.example.ocula_app.data.local.session.SessionSerializer
+import com.example.ocula_app.data.local.session.sessionDataStore
+import com.example.ocula_app.data.remote.auth.AuthApi
+import com.example.ocula_app.data.remote.auth.AuthRefreshApi
+import com.example.ocula_app.data.repository.AuthRepositoryImpl
+import com.example.ocula_app.domain.model.SessionState
+import com.example.ocula_app.domain.repository.AuthRepository
+import com.example.ocula_app.domain.repository.SessionStore
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
+import retrofit2.create
 
 class AppContainer(
     context: Context,
@@ -18,12 +35,34 @@ class AppContainer(
 ) {
     private val appContext: Context = context.applicationContext
 
+    // 1. Session & Token state
+    val sessionCrypto: SessionCrypto by lazy { AndroidKeystoreSessionCrypto() }
+    val sessionSerializer: SessionSerializer by lazy { JsonSessionSerializer(NetworkJson) }
+    val sessionStore: SessionStore by lazy {
+        EncryptedSessionStore(
+            dataStore = appContext.sessionDataStore,
+            crypto = sessionCrypto,
+            serializer = sessionSerializer,
+        )
+    }
     val tokenHolder: TokenHolder by lazy { TokenHolder() }
+    private val sessionStateFlow: MutableStateFlow<SessionState> by lazy {
+        MutableStateFlow(SessionState.Restoring)
+    }
+    private val sessionEventSink: SessionEventSink by lazy {
+        object : SessionEventSink {
+            override fun emit(state: SessionState) {
+                sessionStateFlow.value = state
+            }
+        }
+    }
 
+    // 2. Network helpers
     val requestIdInterceptor: RequestIdInterceptor by lazy { RequestIdInterceptor() }
     val authHeaderInterceptor: AuthHeaderInterceptor by lazy { AuthHeaderInterceptor(tokenHolder) }
     val apiErrorParser: ApiErrorParser by lazy { ApiErrorParser(NetworkJson) }
 
+    // 3. Refresh client (tanpa authenticator & tanpa auth header)
     val refreshClient: OkHttpClient by lazy {
         NetworkClients.createRefreshClient(requestIdInterceptor)
     }
@@ -34,13 +73,29 @@ class AppContainer(
             json = NetworkJson,
         )
     }
+    val authRefreshApi: AuthRefreshApi by lazy {
+        refreshRetrofit.create()
+    }
 
+    // 4. TokenAuthenticator & API client utama
+    val tokenAuthenticator: TokenAuthenticator by lazy {
+        TokenAuthenticator(
+            tokens = tokenHolder,
+            refreshApi = authRefreshApi,
+            sessionStore = sessionStore,
+            sessionEvents = sessionEventSink,
+            errorParser = apiErrorParser,
+            logger = { message ->
+                if (isDebug) Log.w("OculaAuth", message)
+            },
+        )
+    }
     val apiClient: OkHttpClient by lazy {
         NetworkClients.createApiClient(
             requestIdInterceptor = requestIdInterceptor,
             authHeaderInterceptor = authHeaderInterceptor,
             isDebug = isDebug,
-            authenticator = null,
+            authenticator = tokenAuthenticator,
         )
     }
     val apiRetrofit: Retrofit by lazy {
@@ -48,6 +103,21 @@ class AppContainer(
             baseUrl = baseUrl,
             client = apiClient,
             json = NetworkJson,
+        )
+    }
+    val authApi: AuthApi by lazy {
+        apiRetrofit.create()
+    }
+
+    // 5. Repositories
+    val authRepository: AuthRepository by lazy {
+        AuthRepositoryImpl(
+            authApi = authApi,
+            sessionStore = sessionStore,
+            tokenHolder = tokenHolder,
+            tokenAuthenticator = tokenAuthenticator,
+            errorParser = apiErrorParser,
+            sessionState = sessionStateFlow,
         )
     }
 }
