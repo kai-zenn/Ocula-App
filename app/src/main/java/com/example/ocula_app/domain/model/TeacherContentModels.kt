@@ -57,6 +57,8 @@ data class Topic(
 )
 
 sealed interface MaterialBlock {
+    data class Text(val text: String) : MaterialBlock
+    data class Unsupported(val rawType: String) : MaterialBlock
     data class TextBlock(val text: String) : MaterialBlock
     data class UnsupportedBlock(val rawType: String) : MaterialBlock
 }
