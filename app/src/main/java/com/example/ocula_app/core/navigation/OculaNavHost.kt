@@ -43,6 +43,10 @@ import com.example.ocula_app.feature.auth.TeacherRegisterViewModel
 import com.example.ocula_app.feature.auth.UnreachableScreen
 import com.example.ocula_app.feature.teacher.joincode.TeacherJoinCodeScreen
 import com.example.ocula_app.feature.teacher.joincode.TeacherJoinCodeViewModel
+import com.example.ocula_app.feature.teacher.materials.TeacherMaterialEditorRoute
+import com.example.ocula_app.feature.teacher.materials.TeacherMaterialEditorViewModel
+import com.example.ocula_app.feature.teacher.quizzes.TeacherQuizEditorRoute
+import com.example.ocula_app.feature.teacher.quizzes.TeacherQuizEditorViewModel
 import com.example.ocula_app.feature.teacher.spaces.TeacherSpaceDetailScreen
 import com.example.ocula_app.feature.teacher.spaces.TeacherSpaceDetailViewModel
 import com.example.ocula_app.feature.teacher.spaces.TeacherSpaceEditScreen
@@ -51,6 +55,8 @@ import com.example.ocula_app.feature.teacher.spaces.TeacherSpacesScreen
 import com.example.ocula_app.feature.teacher.spaces.TeacherSpacesViewModel
 import com.example.ocula_app.feature.teacher.students.TeacherStudentsScreen
 import com.example.ocula_app.feature.teacher.students.TeacherStudentsViewModel
+import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectsRoute
+import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectsViewModel
 import com.example.ocula_app.domain.model.SessionState
 import com.example.ocula_app.domain.model.SignOutReason
 import kotlinx.serialization.SerializationException
@@ -345,12 +351,26 @@ private fun NavGraphBuilder.teacherGraph(
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Mata Pelajaran & Topik",
-                detail = "spaceId=${route.spaceId}",
-                isStudent = false,
-                onBack = { navController.popBackStack() },
-                onUseTouch = {},
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.teacherContentRepository
+            val container = (context.applicationContext as OculaApplication).container
+            val viewModel: TeacherSubjectsViewModel = viewModel(
+                key = route.spaceId,
+                factory = TeacherSubjectsViewModel.Factory(
+                    route.spaceId,
+                    container.teacherContentRepository,
+                    container.teacherQuizRepository,
+                ),
+            )
+            TeacherSubjectsRoute(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToMaterialEditor = { topicId, materialId ->
+                    navController.navigate(OculaRoute.TeacherMaterialEditor(topicId, materialId))
+                },
+                onNavigateToQuizEditor = { topicId, quizId ->
+                    navController.navigate(OculaRoute.TeacherQuizEditor(topicId, quizId))
+                },
             )
         }
 
@@ -360,12 +380,15 @@ private fun NavGraphBuilder.teacherGraph(
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Editor Materi",
-                detail = "topicId=${route.topicId}, materialId=${route.materialId ?: "baru"}",
-                isStudent = false,
-                onBack = { navController.popBackStack() },
-                onUseTouch = {},
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.teacherContentRepository
+            val viewModel: TeacherMaterialEditorViewModel = viewModel(
+                key = "${route.topicId}_${route.materialId ?: "new"}",
+                factory = TeacherMaterialEditorViewModel.Factory(route.topicId, route.materialId, repository),
+            )
+            TeacherMaterialEditorRoute(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 
@@ -375,12 +398,15 @@ private fun NavGraphBuilder.teacherGraph(
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Editor Kuis",
-                detail = "topicId=${route.topicId}, quizId=${route.quizId ?: "baru"}",
-                isStudent = false,
-                onBack = { navController.popBackStack() },
-                onUseTouch = {},
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.teacherQuizRepository
+            val viewModel: TeacherQuizEditorViewModel = viewModel(
+                key = "${route.topicId}_${route.quizId ?: "new"}",
+                factory = TeacherQuizEditorViewModel.Factory(route.topicId, route.quizId, repository),
+            )
+            TeacherQuizEditorRoute(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 
