@@ -12,17 +12,20 @@ fun formatAuthError(error: AppError): String {
                 "CONFLICT" -> "Email atau Kode Siswa sudah terdaftar."
                 "ACCOUNT_SUSPENDED" -> "Akun Anda sedang tidak aktif."
                 "RATE_LIMITED" -> {
-                    val waitSec = error.retryAfterSeconds ?: 60
-                    "Terlalu banyak percobaan login. Silakan tunggu $waitSec detik."
+                    if (error.retryAfterSeconds != null) {
+                        "Terlalu banyak percobaan. Silakan tunggu ${error.retryAfterSeconds} detik."
+                    } else {
+                        "Terlalu banyak percobaan. Silakan tunggu beberapa saat lagi."
+                    }
                 }
                 "VALIDATION_ERROR" -> {
                     if (error.fields.isNotEmpty()) {
                         error.fields.values.joinToString("\n")
                     } else {
-                        error.message
+                        error.message.ifBlank { "Data yang dimasukkan tidak valid." }
                     }
                 }
-                else -> error.message
+                else -> error.message.ifBlank { "Terjadi kesalahan pada server." }
             }
         }
         AppError.Unexpected -> "Terjadi kesalahan sistem tidak terduga."

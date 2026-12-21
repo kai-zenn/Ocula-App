@@ -39,30 +39,42 @@ class TeacherRegisterViewModel(
     private val _error = MutableStateFlow<AppError?>(null)
     val error: StateFlow<AppError?> = _error.asStateFlow()
 
+    private val _hasSubmittedOnce = MutableStateFlow(false)
+    val hasSubmittedOnce: StateFlow<Boolean> = _hasSubmittedOnce.asStateFlow()
+
     fun onDisplayNameChanged(value: String) {
         _displayName.value = value
-        validateDisplayName(value)
+        _error.value = null
+        if (_hasSubmittedOnce.value) {
+            validateDisplayName(value)
+        }
     }
 
     fun onEmailChanged(value: String) {
         _email.value = value
-        validateEmail(value)
+        _error.value = null
+        if (_hasSubmittedOnce.value) {
+            validateEmail(value)
+        }
     }
 
     fun onPasswordChanged(value: String) {
         _password.value = value
-        validatePassword(value)
+        _error.value = null
+        if (_hasSubmittedOnce.value) {
+            validatePassword(value)
+        }
     }
 
     private fun validateDisplayName(value: String): Boolean {
         val trimmed = value.trim()
         return when {
             trimmed.isBlank() -> {
-                _displayNameError.value = "Nama tampilan wajib diisi"
+                if (_hasSubmittedOnce.value) _displayNameError.value = "Nama tampilan wajib diisi"
                 false
             }
             trimmed.length > 120 -> {
-                _displayNameError.value = "Nama tampilan maksimal 120 karakter"
+                if (_hasSubmittedOnce.value) _displayNameError.value = "Nama tampilan maksimal 120 karakter"
                 false
             }
             else -> {
@@ -76,15 +88,15 @@ class TeacherRegisterViewModel(
         val trimmed = value.trim()
         return when {
             trimmed.isBlank() -> {
-                _emailError.value = "Email wajib diisi"
+                if (_hasSubmittedOnce.value) _emailError.value = "Email wajib diisi"
                 false
             }
             trimmed.length > 254 -> {
-                _emailError.value = "Email maksimal 254 karakter"
+                if (_hasSubmittedOnce.value) _emailError.value = "Email maksimal 254 karakter"
                 false
             }
-            !trimmed.contains("@") -> {
-                _emailError.value = "Format email tidak valid"
+            !EMAIL_REGEX.matches(trimmed) -> {
+                if (_hasSubmittedOnce.value) _emailError.value = "Format email tidak valid (contoh: user@example.com)"
                 false
             }
             else -> {
@@ -97,11 +109,11 @@ class TeacherRegisterViewModel(
     private fun validatePassword(value: String): Boolean {
         return when {
             value.length < 8 -> {
-                _passwordError.value = "Password minimal 8 karakter"
+                if (_hasSubmittedOnce.value) _passwordError.value = "Password minimal 8 karakter"
                 false
             }
             value.length > 128 -> {
-                _passwordError.value = "Password maksimal 128 karakter"
+                if (_hasSubmittedOnce.value) _passwordError.value = "Password maksimal 128 karakter"
                 false
             }
             else -> {
@@ -112,6 +124,9 @@ class TeacherRegisterViewModel(
     }
 
     fun register() {
+        if (_isLoading.value) return
+
+        _hasSubmittedOnce.value = true
         val validName = validateDisplayName(_displayName.value)
         val validEmail = validateEmail(_email.value)
         val validPass = validatePassword(_password.value)
@@ -145,5 +160,9 @@ class TeacherRegisterViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return TeacherRegisterViewModel(repository) as T
         }
+    }
+
+    private companion object {
+        val EMAIL_REGEX = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
     }
 }

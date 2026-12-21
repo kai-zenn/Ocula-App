@@ -2,7 +2,6 @@ package com.example.ocula_app.feature.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -58,12 +55,18 @@ fun StudentLoginScreen(
                     )
                 },
                 navigationIcon = {
-                    TextButton(onClick = onNavigateBack) {
+                    TextButton(
+                        onClick = { if (!isLoading) onNavigateBack() },
+                        enabled = !isLoading,
+                    ) {
                         Text("Kembali")
                     }
                 },
                 actions = {
-                    TextButton(onClick = onUseTouch) {
+                    TextButton(
+                        onClick = onUseTouch,
+                        enabled = !isLoading,
+                    ) {
                         Text("Mode sentuh")
                     }
                 },
@@ -84,6 +87,7 @@ fun StudentLoginScreen(
                 value = studentCode,
                 onValueChange = { viewModel.onStudentCodeChanged(it) },
                 label = { Text("Kode Siswa") },
+                enabled = !isLoading,
                 supportingText = { Text("Contoh: SISWA123 (huruf besar)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -93,6 +97,7 @@ fun StudentLoginScreen(
                 value = pin,
                 onValueChange = { viewModel.onPinChanged(it) },
                 label = { Text("PIN") },
+                enabled = !isLoading,
                 visualTransformation = PasswordVisualTransformation(),
                 readOnly = true, // Menggunakan keypad besar di bawah untuk aksesibilitas
                 singleLine = true,
@@ -112,6 +117,7 @@ fun StudentLoginScreen(
                 onDigitClick = { viewModel.appendPinDigit(it) },
                 onBackspaceClick = { viewModel.backspacePin() },
                 onClearClick = { viewModel.clearPin() },
+                enabled = !isLoading,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -127,9 +133,7 @@ fun StudentLoginScreen(
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .padding(end = 4.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                 }
@@ -138,92 +142,12 @@ fun StudentLoginScreen(
 
             TextButton(
                 onClick = onNavigateToRegister,
+                enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
             ) {
                 Text("Belum punya akun? Daftar Akun Siswa")
-            }
-        }
-    }
-}
-
-@Composable
-fun AccessibleNumericKeypad(
-    onDigitClick: (Char) -> Unit,
-    onBackspaceClick: () -> Unit,
-    onClearClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val digits = listOf(
-        listOf('1', '2', '3'),
-        listOf('4', '5', '6'),
-        listOf('7', '8', '9'),
-    )
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        digits.forEach { row ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                row.forEach { digit ->
-                    Button(
-                        onClick = { onDigitClick(digit) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(60.dp), // Target tombol besar untuk siswa
-                    ) {
-                        Text(
-                            text = digit.toString(),
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                }
-            }
-        }
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            OutlinedButton(
-                onClick = onClearClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(60.dp),
-            ) {
-                Text("Hapus", fontSize = 14.sp)
-            }
-
-            Button(
-                onClick = { onDigitClick('0') },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(60.dp),
-            ) {
-                Text("0", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            }
-
-            OutlinedButton(
-                onClick = onBackspaceClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(60.dp),
-            ) {
-                Text("⌫", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

@@ -57,7 +57,10 @@ fun TeacherRegisterScreen(
                     )
                 },
                 navigationIcon = {
-                    TextButton(onClick = onNavigateBack) {
+                    TextButton(
+                        onClick = { if (!isLoading) onNavigateBack() },
+                        enabled = !isLoading,
+                    ) {
                         Text("Kembali")
                     }
                 },
@@ -77,6 +80,7 @@ fun TeacherRegisterScreen(
                 value = displayName,
                 onValueChange = { viewModel.onDisplayNameChanged(it) },
                 label = { Text("Nama Lengkap / Tampilan") },
+                enabled = !isLoading,
                 supportingText = { displayNameError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
                 isError = displayNameError != null,
                 singleLine = true,
@@ -87,6 +91,7 @@ fun TeacherRegisterScreen(
                 value = email,
                 onValueChange = { viewModel.onEmailChanged(it) },
                 label = { Text("Email") },
+                enabled = !isLoading,
                 supportingText = { emailError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
                 isError = emailError != null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -98,6 +103,7 @@ fun TeacherRegisterScreen(
                 value = password,
                 onValueChange = { viewModel.onPasswordChanged(it) },
                 label = { Text("Password (min. 8 karakter)") },
+                enabled = !isLoading,
                 supportingText = { passwordError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
                 isError = passwordError != null,
                 visualTransformation = PasswordVisualTransformation(),
@@ -118,8 +124,7 @@ fun TeacherRegisterScreen(
 
             Button(
                 onClick = { viewModel.register() },
-                enabled = !isLoading && displayNameError == null && emailError == null && passwordError == null &&
-                        displayName.isNotBlank() && email.isNotBlank() && password.isNotBlank(),
+                enabled = !isLoading && displayName.isNotBlank() && email.isNotBlank() && password.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
@@ -128,9 +133,7 @@ fun TeacherRegisterScreen(
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .padding(end = 4.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                 }
@@ -139,6 +142,7 @@ fun TeacherRegisterScreen(
 
             TextButton(
                 onClick = onNavigateToLogin,
+                enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Sudah punya akun? Masuk Guru")

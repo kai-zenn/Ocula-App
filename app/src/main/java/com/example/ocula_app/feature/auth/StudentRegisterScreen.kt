@@ -59,12 +59,18 @@ fun StudentRegisterScreen(
                     )
                 },
                 navigationIcon = {
-                    TextButton(onClick = onNavigateBack) {
+                    TextButton(
+                        onClick = { if (!isLoading) onNavigateBack() },
+                        enabled = !isLoading,
+                    ) {
                         Text("Kembali")
                     }
                 },
                 actions = {
-                    TextButton(onClick = onUseTouch) {
+                    TextButton(
+                        onClick = onUseTouch,
+                        enabled = !isLoading,
+                    ) {
                         Text("Mode sentuh")
                     }
                 },
@@ -85,6 +91,7 @@ fun StudentRegisterScreen(
                 value = displayName,
                 onValueChange = { viewModel.onDisplayNameChanged(it) },
                 label = { Text("Nama Lengkap / Tampilan") },
+                enabled = !isLoading,
                 supportingText = { displayNameError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
                 isError = displayNameError != null,
                 singleLine = true,
@@ -95,6 +102,7 @@ fun StudentRegisterScreen(
                 value = studentCode,
                 onValueChange = { viewModel.onStudentCodeChanged(it) },
                 label = { Text("Kode Siswa") },
+                enabled = !isLoading,
                 supportingText = { studentCodeError?.let { Text(it, color = MaterialTheme.colorScheme.error) } ?: Text("Bebas (huruf besar & angka, maks. 40)") },
                 isError = studentCodeError != null,
                 singleLine = true,
@@ -105,6 +113,7 @@ fun StudentRegisterScreen(
                 value = pin,
                 onValueChange = { viewModel.onPinChanged(it) },
                 label = { Text("PIN (4-8 Angka)") },
+                enabled = !isLoading,
                 supportingText = { pinError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
                 isError = pinError != null,
                 visualTransformation = PasswordVisualTransformation(),
@@ -126,14 +135,14 @@ fun StudentRegisterScreen(
                 onDigitClick = { viewModel.appendPinDigit(it) },
                 onBackspaceClick = { viewModel.backspacePin() },
                 onClearClick = { viewModel.clearPin() },
+                enabled = !isLoading,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Button(
                 onClick = { viewModel.register() },
-                enabled = !isLoading && displayNameError == null && studentCodeError == null && pinError == null &&
-                        displayName.isNotBlank() && studentCode.isNotBlank() && pin.length in 4..8,
+                enabled = !isLoading && displayName.isNotBlank() && studentCode.isNotBlank() && pin.length in 4..8,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp), // Target tombol besar
@@ -142,9 +151,7 @@ fun StudentRegisterScreen(
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.onPrimary,
                         strokeWidth = 2.dp,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .padding(end = 4.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                 }
@@ -153,6 +160,7 @@ fun StudentRegisterScreen(
 
             TextButton(
                 onClick = onNavigateToLogin,
+                enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),

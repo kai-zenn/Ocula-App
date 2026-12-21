@@ -39,28 +39,43 @@ class StudentRegisterViewModel(
     private val _error = MutableStateFlow<AppError?>(null)
     val error: StateFlow<AppError?> = _error.asStateFlow()
 
+    private val _hasSubmittedOnce = MutableStateFlow(false)
+    val hasSubmittedOnce: StateFlow<Boolean> = _hasSubmittedOnce.asStateFlow()
+
     fun onDisplayNameChanged(value: String) {
         _displayName.value = value
-        validateDisplayName(value)
+        _error.value = null
+        if (_hasSubmittedOnce.value) {
+            validateDisplayName(value)
+        }
     }
 
     fun onStudentCodeChanged(value: String) {
         val uppercase = value.uppercase().take(40)
         _studentCode.value = uppercase
-        validateStudentCode(uppercase)
+        _error.value = null
+        if (_hasSubmittedOnce.value) {
+            validateStudentCode(uppercase)
+        }
     }
 
     fun onPinChanged(value: String) {
         val digitsOnly = value.filter { it.isDigit() }.take(8)
         _pin.value = digitsOnly
-        validatePin(digitsOnly)
+        _error.value = null
+        if (_hasSubmittedOnce.value) {
+            validatePin(digitsOnly)
+        }
     }
 
     fun appendPinDigit(digit: Char) {
         if (_pin.value.length < 8 && digit.isDigit()) {
             val updated = _pin.value + digit
             _pin.value = updated
-            validatePin(updated)
+            _error.value = null
+            if (_hasSubmittedOnce.value) {
+                validatePin(updated)
+            }
         }
     }
 
@@ -68,24 +83,30 @@ class StudentRegisterViewModel(
         if (_pin.value.isNotEmpty()) {
             val updated = _pin.value.dropLast(1)
             _pin.value = updated
-            validatePin(updated)
+            _error.value = null
+            if (_hasSubmittedOnce.value) {
+                validatePin(updated)
+            }
         }
     }
 
     fun clearPin() {
         _pin.value = ""
-        validatePin("")
+        _error.value = null
+        if (_hasSubmittedOnce.value) {
+            validatePin("")
+        }
     }
 
     private fun validateDisplayName(value: String): Boolean {
         val trimmed = value.trim()
         return when {
             trimmed.isBlank() -> {
-                _displayNameError.value = "Nama tampilan wajib diisi"
+                if (_hasSubmittedOnce.value) _displayNameError.value = "Nama tampilan wajib diisi"
                 false
             }
             trimmed.length > 120 -> {
-                _displayNameError.value = "Nama tampilan maksimal 120 karakter"
+                if (_hasSubmittedOnce.value) _displayNameError.value = "Nama tampilan maksimal 120 karakter"
                 false
             }
             else -> {
@@ -99,11 +120,11 @@ class StudentRegisterViewModel(
         val trimmed = value.trim()
         return when {
             trimmed.isBlank() -> {
-                _studentCodeError.value = "Kode Siswa wajib diisi"
+                if (_hasSubmittedOnce.value) _studentCodeError.value = "Kode Siswa wajib diisi"
                 false
             }
             trimmed.length > 40 -> {
-                _studentCodeError.value = "Kode Siswa maksimal 40 karakter"
+                if (_hasSubmittedOnce.value) _studentCodeError.value = "Kode Siswa maksimal 40 karakter"
                 false
             }
             else -> {
@@ -116,7 +137,7 @@ class StudentRegisterViewModel(
     private fun validatePin(value: String): Boolean {
         return when {
             value.length < 4 || value.length > 8 -> {
-                _pinError.value = "PIN harus berisi 4 hingga 8 angka"
+                if (_hasSubmittedOnce.value) _pinError.value = "PIN harus berisi 4 hingga 8 angka"
                 false
             }
             else -> {
@@ -127,6 +148,9 @@ class StudentRegisterViewModel(
     }
 
     fun register() {
+        if (_isLoading.value) return
+
+        _hasSubmittedOnce.value = true
         val validName = validateDisplayName(_displayName.value)
         val validCode = validateStudentCode(_studentCode.value)
         val validPin = validatePin(_pin.value)

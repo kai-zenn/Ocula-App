@@ -38,6 +38,8 @@ class TeacherLoginViewModel(
     }
 
     fun login() {
+        if (_isLoading.value) return
+
         val trimmedEmail = _email.value.trim().lowercase()
         val rawPassword = _password.value
 

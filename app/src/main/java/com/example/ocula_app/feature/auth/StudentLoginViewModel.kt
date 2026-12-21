@@ -59,6 +59,8 @@ class StudentLoginViewModel(
     }
 
     fun login() {
+        if (_isLoading.value) return
+
         val trimmedCode = _studentCode.value.trim().uppercase()
         val rawPin = _pin.value
 
