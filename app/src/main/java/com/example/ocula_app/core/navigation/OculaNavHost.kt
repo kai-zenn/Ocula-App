@@ -63,6 +63,10 @@ import com.example.ocula_app.feature.student.home.StudentHomeRoute
 import com.example.ocula_app.feature.student.home.StudentHomeViewModel
 import com.example.ocula_app.feature.student.learning.StudentMaterialRoute
 import com.example.ocula_app.feature.student.learning.StudentMaterialViewModel
+import com.example.ocula_app.feature.student.quizz.StudentQuizRoute
+import com.example.ocula_app.feature.student.quizz.StudentQuizViewModel
+import com.example.ocula_app.feature.student.result.StudentQuizResultRoute
+import com.example.ocula_app.feature.student.result.StudentQuizResultViewModel
 import com.example.ocula_app.feature.student.subjects.StudentSubjectsRoute
 import com.example.ocula_app.feature.student.subjects.StudentSubjectsViewModel
 import com.example.ocula_app.domain.model.SessionState
@@ -512,8 +516,13 @@ private fun NavGraphBuilder.studentGraph(
                     navController.navigate(OculaRoute.StudentMaterial(enrollmentId = enrollmentId, materialId = materialId))
                 },
                 onNavigateToQuiz = { enrollmentId, quizId, publishedVersionId ->
-                    // TODO(batch-next): navigate to StudentQuizRoute
-                    navController.navigate(OculaRoute.QuizSession(quizId, enrollmentId))
+                    navController.navigate(
+                        OculaRoute.StudentQuiz(
+                            enrollmentId = enrollmentId,
+                            quizId = quizId,
+                            publishedVersionId = publishedVersionId,
+                        ),
+                    )
                 },
             )
         }
@@ -591,49 +600,61 @@ private fun NavGraphBuilder.studentGraph(
             )
         }
 
-        composable<OculaRoute.QuizSession> { entry ->
-            val route = entry.safeRouteOrNull<OculaRoute.QuizSession>()
+        composable<OculaRoute.StudentQuiz> { entry ->
+            val route = entry.safeRouteOrNull<OculaRoute.StudentQuiz>()
             if (route == null || route.quizId.isBlank() || route.enrollmentId.isBlank()) {
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.StudentHome) }
                 return@composable
             }
-            // Saat submit berhasil nanti, gunakan helper ini agar back tidak kembali ke soal kuis.
-            val navigateToResult: (String) -> Unit = { attemptId ->
-                navController.navigate(
-                    OculaRoute.QuizResult(
-                        attemptId = attemptId,
-                        enrollmentId = route.enrollmentId,
-                    ),
-                ) {
-                    popUpTo<OculaRoute.QuizSession> { inclusive = true }
-                    launchSingleTop = true
-                }
-            }
-            OculaPlaceholderScreen(
-                title = "Sesi Kuis",
-                detail = "quizId=${route.quizId}, enrollmentId=${route.enrollmentId}",
-                isStudent = true,
-                onBack = { navController.popBackStack() },
-                onUseTouch = onUseTouch,
-            ) {
-                TextButton(onClick = { navigateToResult("preview-attempt") }) {
-                    Text("Contoh Ke Hasil Kuis")
-                }
-            }
+            val context = LocalContext.current
+            val container = (context.applicationContext as OculaApplication).container
+            val viewModel: StudentQuizViewModel = viewModel(
+                key = "${route.enrollmentId}_${route.quizId}_${route.publishedVersionId}",
+                factory = StudentQuizViewModel.Factory(
+                    enrollmentId = route.enrollmentId,
+                    quizId = route.quizId,
+                    publishedVersionId = route.publishedVersionId,
+                    studentQuizRepository = container.studentQuizRepository,
+                ),
+            )
+            StudentQuizRoute(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToResult = { enrollmentId, attemptId ->
+                    navController.navigate(
+                        OculaRoute.StudentQuizResult(
+                            enrollmentId = enrollmentId,
+                            attemptId = attemptId,
+                        ),
+                    ) {
+                        popUpTo<OculaRoute.StudentQuiz> { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
         }
 
-        composable<OculaRoute.QuizResult> { entry ->
-            val route = entry.safeRouteOrNull<OculaRoute.QuizResult>()
+        composable<OculaRoute.StudentQuizResult> { entry ->
+            val route = entry.safeRouteOrNull<OculaRoute.StudentQuizResult>()
             if (route == null || route.attemptId.isBlank() || route.enrollmentId.isBlank()) {
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.StudentHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Hasil Kuis",
-                detail = "attemptId=${route.attemptId}, enrollmentId=${route.enrollmentId}",
-                isStudent = true,
-                onBack = { navController.popBackStack() },
-                onUseTouch = onUseTouch,
+            val context = LocalContext.current
+            val container = (context.applicationContext as OculaApplication).container
+            val viewModel: StudentQuizResultViewModel = viewModel(
+                key = "${route.enrollmentId}_${route.attemptId}",
+                factory = StudentQuizResultViewModel.Factory(
+                    enrollmentId = route.enrollmentId,
+                    attemptId = route.attemptId,
+                    studentQuizRepository = container.studentQuizRepository,
+                ),
+            )
+            StudentQuizResultRoute(
+                viewModel = viewModel,
+                onNavigateToSubjects = {
+                    navController.popBackStack()
+                },
             )
         }
 

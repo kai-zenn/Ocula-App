@@ -128,6 +128,19 @@ sealed interface OculaRoute {
     ) : OculaRoute
 
     @Serializable
+    data class StudentQuiz(
+        val enrollmentId: String,
+        val quizId: String,
+        val publishedVersionId: String = "",
+    ) : OculaRoute
+
+    @Serializable
+    data class StudentQuizResult(
+        val enrollmentId: String,
+        val attemptId: String,
+    ) : OculaRoute
+
+    @Serializable
     data class StudentHistory(val enrollmentId: String? = null) : OculaRoute
 
     @Serializable
