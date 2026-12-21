@@ -24,11 +24,13 @@ import com.example.ocula_app.data.remote.content.TeacherContentApi
 import com.example.ocula_app.data.remote.progress.StudentProgressApi
 import com.example.ocula_app.data.remote.quiz.StudentQuizApi
 import com.example.ocula_app.data.remote.quiz.TeacherQuizApi
+import com.example.ocula_app.data.remote.space.StudentSpaceApi
 import com.example.ocula_app.data.remote.space.TeacherSpaceApi
 import com.example.ocula_app.data.repository.AuthRepositoryImpl
 import com.example.ocula_app.data.repository.StudentContentRepositoryImpl
 import com.example.ocula_app.data.repository.StudentProgressRepositoryImpl
 import com.example.ocula_app.data.repository.StudentQuizRepositoryImpl
+import com.example.ocula_app.data.repository.StudentSpaceRepositoryImpl
 import com.example.ocula_app.data.repository.TeacherContentRepositoryImpl
 import com.example.ocula_app.data.repository.TeacherQuizRepositoryImpl
 import com.example.ocula_app.data.repository.TeacherSpaceRepositoryImpl
@@ -38,6 +40,7 @@ import com.example.ocula_app.domain.repository.SessionStore
 import com.example.ocula_app.domain.repository.StudentContentRepository
 import com.example.ocula_app.domain.repository.StudentProgressRepository
 import com.example.ocula_app.domain.repository.StudentQuizRepository
+import com.example.ocula_app.domain.repository.StudentSpaceRepository
 import com.example.ocula_app.domain.repository.TeacherContentRepository
 import com.example.ocula_app.domain.repository.TeacherQuizRepository
 import com.example.ocula_app.domain.repository.TeacherSpaceRepository
@@ -144,6 +147,9 @@ class AppContainer(
     val studentProgressApi: StudentProgressApi by lazy {
         apiRetrofit.create()
     }
+    val studentSpaceApi: StudentSpaceApi by lazy {
+        apiRetrofit.create()
+    }
 
     // 5. Repositories
     val authRepository: AuthRepository by lazy {
@@ -189,6 +195,12 @@ class AppContainer(
     val studentProgressRepository: StudentProgressRepository by lazy {
         StudentProgressRepositoryImpl(
             progressApi = studentProgressApi,
+            errorParser = apiErrorParser,
+        )
+    }
+    val studentSpaceRepository: StudentSpaceRepository by lazy {
+        StudentSpaceRepositoryImpl(
+            studentSpaceApi = studentSpaceApi,
             errorParser = apiErrorParser,
         )
     }
