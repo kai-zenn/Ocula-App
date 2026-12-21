@@ -19,10 +19,13 @@ import com.example.ocula_app.data.local.session.SessionSerializer
 import com.example.ocula_app.data.local.session.sessionDataStore
 import com.example.ocula_app.data.remote.auth.AuthApi
 import com.example.ocula_app.data.remote.auth.AuthRefreshApi
+import com.example.ocula_app.data.remote.space.TeacherSpaceApi
 import com.example.ocula_app.data.repository.AuthRepositoryImpl
+import com.example.ocula_app.data.repository.TeacherSpaceRepositoryImpl
 import com.example.ocula_app.domain.model.SessionState
 import com.example.ocula_app.domain.repository.AuthRepository
 import com.example.ocula_app.domain.repository.SessionStore
+import com.example.ocula_app.domain.repository.TeacherSpaceRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -108,6 +111,9 @@ class AppContainer(
     val authApi: AuthApi by lazy {
         apiRetrofit.create()
     }
+    val teacherSpaceApi: TeacherSpaceApi by lazy {
+        apiRetrofit.create()
+    }
 
     // 5. Repositories
     val authRepository: AuthRepository by lazy {
@@ -118,6 +124,12 @@ class AppContainer(
             tokenAuthenticator = tokenAuthenticator,
             errorParser = apiErrorParser,
             sessionState = sessionStateFlow,
+        )
+    }
+    val teacherSpaceRepository: TeacherSpaceRepository by lazy {
+        TeacherSpaceRepositoryImpl(
+            spaceApi = teacherSpaceApi,
+            errorParser = apiErrorParser,
         )
     }
 }

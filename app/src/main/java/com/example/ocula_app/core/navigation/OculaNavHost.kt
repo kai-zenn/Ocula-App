@@ -28,6 +28,29 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ocula_app.OculaApplication
+import com.example.ocula_app.feature.auth.RoleSelectionScreen
+import com.example.ocula_app.feature.auth.StudentLoginScreen
+import com.example.ocula_app.feature.auth.StudentLoginViewModel
+import com.example.ocula_app.feature.auth.StudentRegisterScreen
+import com.example.ocula_app.feature.auth.StudentRegisterViewModel
+import com.example.ocula_app.feature.auth.TeacherLoginScreen
+import com.example.ocula_app.feature.auth.TeacherLoginViewModel
+import com.example.ocula_app.feature.auth.TeacherRegisterScreen
+import com.example.ocula_app.feature.auth.TeacherRegisterViewModel
+import com.example.ocula_app.feature.auth.UnreachableScreen
+import com.example.ocula_app.feature.teacher.joincode.TeacherJoinCodeScreen
+import com.example.ocula_app.feature.teacher.joincode.TeacherJoinCodeViewModel
+import com.example.ocula_app.feature.teacher.spaces.TeacherSpaceDetailScreen
+import com.example.ocula_app.feature.teacher.spaces.TeacherSpaceDetailViewModel
+import com.example.ocula_app.feature.teacher.spaces.TeacherSpaceEditScreen
+import com.example.ocula_app.feature.teacher.spaces.TeacherSpaceEditViewModel
+import com.example.ocula_app.feature.teacher.spaces.TeacherSpacesScreen
+import com.example.ocula_app.feature.teacher.spaces.TeacherSpacesViewModel
+import com.example.ocula_app.feature.teacher.students.TeacherStudentsScreen
+import com.example.ocula_app.feature.teacher.students.TeacherStudentsViewModel
 import com.example.ocula_app.domain.model.SessionState
 import com.example.ocula_app.domain.model.SignOutReason
 import kotlinx.serialization.SerializationException
@@ -115,91 +138,87 @@ private fun NavGraphBuilder.authDestinations(
     onRestoreRetry: () -> Unit,
 ) {
     composable<OculaRoute.RoleSelection> {
-        val notice = signOutNoticeMessage(signOutReason)
-        OculaPlaceholderScreen(
-            title = "Pilih Peran",
-            detail = notice ?: "AuthGraph · RoleSelection",
-            isStudent = false,
-            onBack = null,
-            onUseTouch = {},
-        ) {
-            Button(onClick = { navController.navigate(OculaRoute.TeacherLogin) }) {
-                Text("Masuk sebagai Guru")
-            }
-            Button(onClick = { navController.navigate(OculaRoute.TeacherRegister) }) {
-                Text("Daftar Akun Guru")
-            }
-            Button(onClick = { navController.navigate(OculaRoute.StudentLogin) }) {
-                Text("Masuk sebagai Siswa")
-            }
-            Button(onClick = { navController.navigate(OculaRoute.StudentRegister) }) {
-                Text("Daftar Akun Siswa")
-            }
-        }
+        RoleSelectionScreen(
+            signOutReason = signOutReason,
+            onNavigateToTeacherLogin = { navController.navigate(OculaRoute.TeacherLogin) },
+            onNavigateToTeacherRegister = { navController.navigate(OculaRoute.TeacherRegister) },
+            onNavigateToStudentLogin = { navController.navigate(OculaRoute.StudentLogin) },
+            onNavigateToStudentRegister = { navController.navigate(OculaRoute.StudentRegister) },
+        )
     }
 
     composable<OculaRoute.TeacherLogin> {
-        OculaPlaceholderScreen(
-            title = "Masuk Guru",
-            detail = "AuthGraph · TeacherLogin",
-            isStudent = false,
-            onBack = { navController.popBackStack() },
-            onUseTouch = {},
+        val context = LocalContext.current
+        val authRepository = (context.applicationContext as OculaApplication).container.authRepository
+        val viewModel: TeacherLoginViewModel = viewModel(factory = TeacherLoginViewModel.Factory(authRepository))
+        TeacherLoginScreen(
+            viewModel = viewModel,
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToRegister = {
+                navController.navigate(OculaRoute.TeacherRegister) {
+                    popUpTo<OculaRoute.TeacherLogin> { inclusive = true }
+                }
+            },
         )
     }
 
     composable<OculaRoute.TeacherRegister> {
-        OculaPlaceholderScreen(
-            title = "Daftar Guru",
-            detail = "AuthGraph · TeacherRegister",
-            isStudent = false,
-            onBack = { navController.popBackStack() },
-            onUseTouch = {},
+        val context = LocalContext.current
+        val authRepository = (context.applicationContext as OculaApplication).container.authRepository
+        val viewModel: TeacherRegisterViewModel = viewModel(factory = TeacherRegisterViewModel.Factory(authRepository))
+        TeacherRegisterScreen(
+            viewModel = viewModel,
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToLogin = {
+                navController.navigate(OculaRoute.TeacherLogin) {
+                    popUpTo<OculaRoute.TeacherRegister> { inclusive = true }
+                }
+            },
         )
     }
 
     composable<OculaRoute.StudentLogin> {
-        OculaPlaceholderScreen(
-            title = "Masuk Siswa",
-            detail = "AuthGraph · StudentLogin",
-            isStudent = true,
-            onBack = { navController.popBackStack() },
+        val context = LocalContext.current
+        val authRepository = (context.applicationContext as OculaApplication).container.authRepository
+        val viewModel: StudentLoginViewModel = viewModel(factory = StudentLoginViewModel.Factory(authRepository))
+        StudentLoginScreen(
+            viewModel = viewModel,
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToRegister = {
+                navController.navigate(OculaRoute.StudentRegister) {
+                    popUpTo<OculaRoute.StudentLogin> { inclusive = true }
+                }
+            },
             onUseTouch = {},
         )
     }
 
     composable<OculaRoute.StudentRegister> {
-        OculaPlaceholderScreen(
-            title = "Daftar Siswa",
-            detail = "AuthGraph · StudentRegister",
-            isStudent = true,
-            onBack = { navController.popBackStack() },
+        val context = LocalContext.current
+        val authRepository = (context.applicationContext as OculaApplication).container.authRepository
+        val viewModel: StudentRegisterViewModel = viewModel(factory = StudentRegisterViewModel.Factory(authRepository))
+        StudentRegisterScreen(
+            viewModel = viewModel,
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToLogin = {
+                navController.navigate(OculaRoute.StudentLogin) {
+                    popUpTo<OculaRoute.StudentRegister> { inclusive = true }
+                }
+            },
             onUseTouch = {},
         )
     }
 
     composable<OculaRoute.Unreachable> {
-        OculaPlaceholderScreen(
-            title = "Koneksi Terputus",
-            detail = "Tidak dapat terhubung ke server.",
-            isStudent = false,
-            onBack = null,
-            onUseTouch = {},
-        ) {
-            Button(onClick = onRestoreRetry) {
-                Text("Coba Lagi")
-            }
-            TextButton(
-                onClick = {
-                    navController.navigate(OculaRoute.RoleSelection) {
-                        popUpTo<OculaRoute.Unreachable> { inclusive = true }
-                        launchSingleTop = true
-                    }
-                },
-            ) {
-                Text("Kembali ke Pilih Peran")
-            }
-        }
+        UnreachableScreen(
+            onRestoreRetry = onRestoreRetry,
+            onNavigateToRoleSelection = {
+                navController.navigate(OculaRoute.RoleSelection) {
+                    popUpTo<OculaRoute.Unreachable> { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+        )
     }
 }
 
@@ -231,17 +250,15 @@ private fun NavGraphBuilder.teacherGraph(
         }
 
         composable<OculaRoute.TeacherSpaces> {
-            OculaPlaceholderScreen(
-                title = "Ruang Belajar",
-                detail = "TeacherGraph · TeacherSpaces",
-                isStudent = false,
-                onBack = { navController.popBackStack() },
-                onUseTouch = {},
-            ) {
-                Button(onClick = { navController.navigate(OculaRoute.TeacherSpaceEdit()) }) {
-                    Text("Buat Ruang Belajar")
-                }
-            }
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.teacherSpaceRepository
+            val viewModel: TeacherSpacesViewModel = viewModel(factory = TeacherSpacesViewModel.Factory(repository))
+            TeacherSpacesScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToDetail = { spaceId -> navController.navigate(OculaRoute.TeacherSpaceDetail(spaceId)) },
+                onNavigateToEdit = { spaceId -> navController.navigate(OculaRoute.TeacherSpaceEdit(spaceId)) },
+            )
         }
 
         composable<OculaRoute.TeacherSpaceEdit> { entry ->
@@ -250,12 +267,16 @@ private fun NavGraphBuilder.teacherGraph(
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = if (route.spaceId == null) "Buat Ruang Belajar" else "Edit Ruang Belajar",
-                detail = "spaceId=${route.spaceId ?: "baru"}",
-                isStudent = false,
-                onBack = { navController.popBackStack() },
-                onUseTouch = {},
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.teacherSpaceRepository
+            val viewModel: TeacherSpaceEditViewModel = viewModel(
+                key = route.spaceId ?: "new",
+                factory = TeacherSpaceEditViewModel.Factory(route.spaceId, repository),
+            )
+            TeacherSpaceEditScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onSaveSuccess = { navController.popBackStack() },
             )
         }
 
@@ -265,29 +286,21 @@ private fun NavGraphBuilder.teacherGraph(
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Detail Ruang Belajar",
-                detail = "spaceId=${route.spaceId}",
-                isStudent = false,
-                onBack = { navController.popBackStack() },
-                onUseTouch = {},
-            ) {
-                Button(onClick = { navController.navigate(OculaRoute.TeacherSpaceEdit(route.spaceId)) }) {
-                    Text("Edit Ruang")
-                }
-                Button(onClick = { navController.navigate(OculaRoute.TeacherJoinCode(route.spaceId)) }) {
-                    Text("Kode Undangan")
-                }
-                Button(onClick = { navController.navigate(OculaRoute.TeacherStudents(route.spaceId)) }) {
-                    Text("Daftar Siswa")
-                }
-                Button(onClick = { navController.navigate(OculaRoute.TeacherSubjects(route.spaceId)) }) {
-                    Text("Mata Pelajaran & Topik")
-                }
-                Button(onClick = { navController.navigate(OculaRoute.TeacherProgress(route.spaceId)) }) {
-                    Text("Progres Kelas")
-                }
-            }
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.teacherSpaceRepository
+            val viewModel: TeacherSpaceDetailViewModel = viewModel(
+                key = route.spaceId,
+                factory = TeacherSpaceDetailViewModel.Factory(route.spaceId, repository),
+            )
+            TeacherSpaceDetailScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToEdit = { spaceId -> navController.navigate(OculaRoute.TeacherSpaceEdit(spaceId)) },
+                onNavigateToJoinCode = { spaceId -> navController.navigate(OculaRoute.TeacherJoinCode(spaceId)) },
+                onNavigateToStudents = { spaceId -> navController.navigate(OculaRoute.TeacherStudents(spaceId)) },
+                onNavigateToSubjects = { spaceId -> navController.navigate(OculaRoute.TeacherSubjects(spaceId)) },
+                onNavigateToProgress = { spaceId -> navController.navigate(OculaRoute.TeacherProgress(spaceId)) },
+            )
         }
 
         composable<OculaRoute.TeacherJoinCode> { entry ->
@@ -296,12 +309,15 @@ private fun NavGraphBuilder.teacherGraph(
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Kode Undangan",
-                detail = "spaceId=${route.spaceId}",
-                isStudent = false,
-                onBack = { navController.popBackStack() },
-                onUseTouch = {},
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.teacherSpaceRepository
+            val viewModel: TeacherJoinCodeViewModel = viewModel(
+                key = route.spaceId,
+                factory = TeacherJoinCodeViewModel.Factory(route.spaceId, repository),
+            )
+            TeacherJoinCodeScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 
@@ -311,12 +327,15 @@ private fun NavGraphBuilder.teacherGraph(
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Siswa Terdaftar",
-                detail = "spaceId=${route.spaceId}",
-                isStudent = false,
-                onBack = { navController.popBackStack() },
-                onUseTouch = {},
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.teacherSpaceRepository
+            val viewModel: TeacherStudentsViewModel = viewModel(
+                key = route.spaceId,
+                factory = TeacherStudentsViewModel.Factory(route.spaceId, repository),
+            )
+            TeacherStudentsScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 
