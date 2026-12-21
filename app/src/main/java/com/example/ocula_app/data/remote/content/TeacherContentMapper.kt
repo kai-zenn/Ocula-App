@@ -2,6 +2,7 @@ package com.example.ocula_app.data.remote.content
 
 import com.example.ocula_app.domain.model.MaterialBlock
 import com.example.ocula_app.domain.model.MaterialContent
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
