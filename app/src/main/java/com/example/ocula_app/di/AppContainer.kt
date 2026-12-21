@@ -19,16 +19,19 @@ import com.example.ocula_app.data.local.session.SessionSerializer
 import com.example.ocula_app.data.local.session.sessionDataStore
 import com.example.ocula_app.data.remote.auth.AuthApi
 import com.example.ocula_app.data.remote.auth.AuthRefreshApi
+import com.example.ocula_app.data.remote.content.StudentContentApi
 import com.example.ocula_app.data.remote.content.TeacherContentApi
 import com.example.ocula_app.data.remote.quiz.TeacherQuizApi
 import com.example.ocula_app.data.remote.space.TeacherSpaceApi
 import com.example.ocula_app.data.repository.AuthRepositoryImpl
+import com.example.ocula_app.data.repository.StudentContentRepositoryImpl
 import com.example.ocula_app.data.repository.TeacherContentRepositoryImpl
 import com.example.ocula_app.data.repository.TeacherQuizRepositoryImpl
 import com.example.ocula_app.data.repository.TeacherSpaceRepositoryImpl
 import com.example.ocula_app.domain.model.SessionState
 import com.example.ocula_app.domain.repository.AuthRepository
 import com.example.ocula_app.domain.repository.SessionStore
+import com.example.ocula_app.domain.repository.StudentContentRepository
 import com.example.ocula_app.domain.repository.TeacherContentRepository
 import com.example.ocula_app.domain.repository.TeacherQuizRepository
 import com.example.ocula_app.domain.repository.TeacherSpaceRepository
@@ -123,6 +126,9 @@ class AppContainer(
     val teacherContentApi: TeacherContentApi by lazy {
         apiRetrofit.create()
     }
+    val studentContentApi: StudentContentApi by lazy {
+        apiRetrofit.create()
+    }
     val teacherQuizApi: TeacherQuizApi by lazy {
         apiRetrofit.create()
     }
@@ -147,6 +153,12 @@ class AppContainer(
     val teacherContentRepository: TeacherContentRepository by lazy {
         TeacherContentRepositoryImpl(
             contentApi = teacherContentApi,
+            errorParser = apiErrorParser,
+        )
+    }
+    val studentContentRepository: StudentContentRepository by lazy {
+        StudentContentRepositoryImpl(
+            studentContentApi = studentContentApi,
             errorParser = apiErrorParser,
         )
     }
