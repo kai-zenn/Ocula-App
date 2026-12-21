@@ -37,7 +37,7 @@ data class TeacherQuizDetailResponseDto(
     val status: String,
     @SerialName("created_at") val createdAt: String,
     @SerialName("updated_at") val updatedAt: String,
-    val versions: List<TeacherQuizVersionResponseDto> = emptyList(),
+    val versions: List<TeacherQuizVersionResponseDto>? = null,
 )
 
 @Serializable

@@ -1,5 +1,6 @@
 package com.example.ocula_app.feature.teacher.quizzes
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.ocula_app.domain.model.QuizStatus
 import com.example.ocula_app.domain.model.QuizVersionStatus
 import com.example.ocula_app.domain.model.TeacherQuizQuestion
 
@@ -46,10 +48,12 @@ fun TeacherQuizEditorScreen(
     onTitleChanged: (String) -> Unit,
     onDescChanged: (String) -> Unit,
     onSaveQuizMetadata: () -> Unit,
+    onUpdateQuizStatus: (QuizStatus) -> Unit,
     onCreateVersionClick: () -> Unit,
     onSelectVersion: (versionId: String) -> Unit,
     onInstructionsChanged: (String) -> Unit,
     onMaxAttemptsChanged: (String) -> Unit,
+    onSaveVersionSettings: () -> Unit,
     onQuestionTextChanged: (String) -> Unit,
     onOptionTextChanged: (index: Int, text: String) -> Unit,
     onCorrectOptionSelected: (index: Int) -> Unit,
@@ -62,6 +66,8 @@ fun TeacherQuizEditorScreen(
     val isEditMode = !state.quizId.isNullOrBlank()
     val isDraft = state.activeVersionStatus == QuizVersionStatus.DRAFT
     val titleText = if (isEditMode) "Kelola Kuis & Versi" else "Buat Kuis Baru"
+    val hasDraftVersion = state.versions.any { it.status == QuizVersionStatus.DRAFT }
+    val isArchived = state.quiz?.status == QuizStatus.ARCHIVED
 
     Scaffold(
         topBar = {
@@ -144,6 +150,23 @@ fun TeacherQuizEditorScreen(
                     Text(if (isEditMode) "Simpan Informasi Kuis" else "Buat Kuis")
                 }
 
+                if (isEditMode && state.quiz != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                onUpdateQuizStatus(if (isArchived) QuizStatus.ACTIVE else QuizStatus.ARCHIVED)
+                            },
+                            enabled = !state.isSavingQuiz,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(if (isArchived) "Aktifkan Kuis" else "Arsipkan Kuis")
+                        }
+                    }
+                }
+
                 if (isEditMode) {
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -159,7 +182,7 @@ fun TeacherQuizEditorScreen(
                         )
                         OutlinedButton(
                             onClick = onCreateVersionClick,
-                            enabled = !state.isCreatingVersion,
+                            enabled = !state.isCreatingVersion && !hasDraftVersion && !isArchived,
                         ) {
                             if (state.isCreatingVersion) {
                                 CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 4.dp))
@@ -171,7 +194,9 @@ fun TeacherQuizEditorScreen(
                     if (state.versions.isNotEmpty()) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                         ) {
                             state.versions.forEach { ver ->
                                 FilterChip(
@@ -227,7 +252,7 @@ fun TeacherQuizEditorScreen(
                                 OutlinedTextField(
                                     value = state.maxAttemptsInput,
                                     onValueChange = onMaxAttemptsChanged,
-                                    label = { Text("Batas Maksimal Percobaan (max_attempts)") },
+                                    label = { Text("Batas Maksimal Percobaan (max_attempts, kosong = unlimited)") },
                                     enabled = isDraft,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
@@ -235,6 +260,21 @@ fun TeacherQuizEditorScreen(
                                 )
 
                                 if (isDraft) {
+                                    Button(
+                                        onClick = onSaveVersionSettings,
+                                        enabled = !state.isSavingVersion,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        if (state.isSavingVersion) {
+                                            CircularProgressIndicator(
+                                                color = MaterialTheme.colorScheme.onPrimary,
+                                                strokeWidth = 2.dp,
+                                                modifier = Modifier.padding(end = 8.dp),
+                                            )
+                                        }
+                                        Text("Simpan Pengaturan Versi")
+                                    }
+
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = "Tambah Soal Pilihan Ganda Baru",
@@ -308,6 +348,7 @@ fun TeacherQuizEditorScreen(
                                             number = index + 1,
                                             question = question,
                                             isDraft = isDraft,
+                                            isSavingQuestion = state.isSavingQuestion,
                                             onRemove = { onDeleteQuestionClick(question.id) },
                                         )
                                     }
@@ -316,7 +357,7 @@ fun TeacherQuizEditorScreen(
                                 if (isDraft) {
                                     Button(
                                         onClick = onPublishVersionClick,
-                                        enabled = !state.isPublishingVersion && state.questions.isNotEmpty(),
+                                        enabled = !state.isPublishingVersion && !state.isSavingQuestion && state.questions.isNotEmpty(),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         if (state.isPublishingVersion) {
@@ -361,6 +402,7 @@ private fun QuestionCardItem(
     number: Int,
     question: TeacherQuizQuestion,
     isDraft: Boolean,
+    isSavingQuestion: Boolean,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -385,7 +427,10 @@ private fun QuestionCardItem(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 if (isDraft) {
-                    TextButton(onClick = onRemove) {
+                    TextButton(
+                        onClick = onRemove,
+                        enabled = !isSavingQuestion,
+                    ) {
                         Text("Hapus", color = MaterialTheme.colorScheme.error)
                     }
                 }

@@ -1,7 +1,6 @@
 package com.example.ocula_app.domain.model
 
 import java.math.BigDecimal
-import kotlinx.serialization.json.JsonObject
 
 enum class QuizStatus {
     ACTIVE,
@@ -62,10 +61,15 @@ data class TeacherQuizDetail(
     val versions: List<QuizVersionSummary>,
 )
 
+data class TeacherQuizOptionInput(
+    val contentText: String,
+    val isCorrect: Boolean,
+    val position: Int,
+)
+
 data class TeacherQuizOption(
     val id: String,
     val questionId: String,
-    val contentJson: JsonObject?,
     val contentText: String,
     val isCorrect: Boolean,
     val position: Int,
@@ -74,7 +78,6 @@ data class TeacherQuizOption(
 data class TeacherQuizQuestion(
     val id: String,
     val quizVersionId: String,
-    val promptJson: JsonObject?,
     val promptText: String,
     val questionType: String,
     val points: BigDecimal,
@@ -88,7 +91,6 @@ data class TeacherQuizVersion(
     val versionNumber: Int,
     val status: QuizVersionStatus,
     val instructions: String?,
-    val settingsJson: JsonObject?,
     val maxAttempts: Int?,
     val publishedAt: String?,
     val questions: List<TeacherQuizQuestion>,

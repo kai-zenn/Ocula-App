@@ -5,6 +5,7 @@ import com.example.ocula_app.domain.model.Quiz
 import com.example.ocula_app.domain.model.QuizStatus
 import com.example.ocula_app.domain.model.TeacherQuizDetail
 import com.example.ocula_app.domain.model.TeacherQuizOption
+import com.example.ocula_app.domain.model.TeacherQuizOptionInput
 import com.example.ocula_app.domain.model.TeacherQuizQuestion
 import com.example.ocula_app.domain.model.TeacherQuizVersion
 import java.math.BigDecimal
@@ -42,7 +43,7 @@ interface TeacherQuizRepository {
         promptText: String,
         points: BigDecimal = BigDecimal("1.000"),
         position: Int = 0,
-        options: List<TeacherQuizOption> = emptyList(),
+        options: List<TeacherQuizOptionInput> = emptyList(),
     ): AppResult<TeacherQuizQuestion>
     suspend fun updateQuestion(
         questionId: String,

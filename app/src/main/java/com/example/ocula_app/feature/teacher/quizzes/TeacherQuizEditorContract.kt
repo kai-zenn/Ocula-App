@@ -3,13 +3,13 @@ package com.example.ocula_app.feature.teacher.quizzes
 import com.example.ocula_app.domain.model.Quiz
 import com.example.ocula_app.domain.model.QuizVersionStatus
 import com.example.ocula_app.domain.model.QuizVersionSummary
-import com.example.ocula_app.domain.model.TeacherQuizOption
 import com.example.ocula_app.domain.model.TeacherQuizQuestion
 
 data class TeacherQuizEditorUiState(
     val isLoading: Boolean = false,
     val isSavingQuiz: Boolean = false,
     val isCreatingVersion: Boolean = false,
+    val isSavingVersion: Boolean = false,
     val isSavingQuestion: Boolean = false,
     val isPublishingVersion: Boolean = false,
     val quizId: String? = null,
@@ -19,7 +19,7 @@ data class TeacherQuizEditorUiState(
     val activeVersionNumber: Int = 1,
     val activeVersionStatus: QuizVersionStatus = QuizVersionStatus.DRAFT,
     val instructionsInput: String = "",
-    val maxAttemptsInput: String = "1",
+    val maxAttemptsInput: String = "",
     val questions: List<TeacherQuizQuestion> = emptyList(),
     val titleInput: String = "",
     val descInput: String = "",

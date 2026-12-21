@@ -21,6 +21,7 @@ import com.example.ocula_app.domain.model.Quiz
 import com.example.ocula_app.domain.model.QuizStatus
 import com.example.ocula_app.domain.model.TeacherQuizDetail
 import com.example.ocula_app.domain.model.TeacherQuizOption
+import com.example.ocula_app.domain.model.TeacherQuizOptionInput
 import com.example.ocula_app.domain.model.TeacherQuizQuestion
 import com.example.ocula_app.domain.model.TeacherQuizVersion
 import com.example.ocula_app.domain.repository.TeacherQuizRepository
@@ -48,8 +49,13 @@ class TeacherQuizRepositoryImpl(
             return@withContext AppResult.Failure(errorParser.fromResponse(response))
         }
 
-        val dtos = response.body()?.data ?: emptyList()
-        AppResult.Success(dtos.map { it.toDomain() })
+        val dtos = response.body()?.data ?: return@withContext AppResult.Failure(AppError.Unexpected)
+        val domainList = try {
+            dtos.map { it.toDomain() }
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+        AppResult.Success(domainList)
     }
 
     override suspend fun createQuiz(
@@ -62,7 +68,7 @@ class TeacherQuizRepositoryImpl(
                 topicId = topicId,
                 body = CreateQuizRequestDto(
                     title = title.trim(),
-                    description = description?.ifBlank { null },
+                    description = description?.trim()?.ifBlank { null },
                 ),
             )
         } catch (t: Throwable) {
@@ -76,7 +82,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun getQuizDetail(quizId: String): AppResult<TeacherQuizDetail> = withContext(ioDispatcher) {
@@ -93,7 +105,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun updateQuiz(
@@ -107,7 +125,7 @@ class TeacherQuizRepositoryImpl(
                 quizId = quizId,
                 body = UpdateQuizRequestDto(
                     title = title?.trim(),
-                    description = description,
+                    description = description?.trim(),
                     status = status?.name,
                 ),
             )
@@ -122,7 +140,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun createQuizVersion(
@@ -130,15 +154,17 @@ class TeacherQuizRepositoryImpl(
         instructions: String?,
         maxAttempts: Int?,
     ): AppResult<TeacherQuizVersion> = withContext(ioDispatcher) {
-        val settingsObj = maxAttempts?.let { attempts ->
-            buildJsonObject { put("max_attempts", attempts) }
+        val settingsObj = buildJsonObject {
+            if (maxAttempts != null) {
+                put("max_attempts", maxAttempts)
+            }
         }
 
         val response = try {
             quizApi.createQuizVersion(
                 quizId = quizId,
                 body = CreateQuizVersionRequestDto(
-                    instructions = instructions?.ifBlank { null },
+                    instructions = instructions?.trim()?.ifBlank { null },
                     settingsJson = settingsObj,
                 ),
             )
@@ -153,7 +179,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun getQuizVersion(versionId: String): AppResult<TeacherQuizVersion> = withContext(ioDispatcher) {
@@ -170,7 +202,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun updateQuizVersion(
@@ -178,15 +216,17 @@ class TeacherQuizRepositoryImpl(
         instructions: String?,
         maxAttempts: Int?,
     ): AppResult<TeacherQuizVersion> = withContext(ioDispatcher) {
-        val settingsObj = maxAttempts?.let { attempts ->
-            buildJsonObject { put("max_attempts", attempts) }
+        val settingsObj = buildJsonObject {
+            if (maxAttempts != null) {
+                put("max_attempts", maxAttempts)
+            }
         }
 
         val response = try {
             quizApi.updateQuizVersion(
                 versionId = versionId,
                 body = UpdateQuizVersionRequestDto(
-                    instructions = instructions,
+                    instructions = instructions?.trim(),
                     settingsJson = settingsObj,
                 ),
             )
@@ -201,7 +241,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun publishQuizVersion(versionId: String): AppResult<TeacherQuizVersion> = withContext(ioDispatcher) {
@@ -218,7 +264,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun createQuestion(
@@ -226,14 +278,14 @@ class TeacherQuizRepositoryImpl(
         promptText: String,
         points: BigDecimal,
         position: Int,
-        options: List<TeacherQuizOption>,
+        options: List<TeacherQuizOptionInput>,
     ): AppResult<TeacherQuizQuestion> = withContext(ioDispatcher) {
         val inlineOptions = if (options.isNotEmpty()) {
-            options.mapIndexed { idx, opt ->
+            options.map { opt ->
                 CreateQuizOptionInlineDto(
-                    contentJson = opt.contentText.toOptionJsonObject(),
+                    contentJson = opt.contentText.trim().toOptionJsonObject(),
                     isCorrect = opt.isCorrect,
-                    position = if (opt.position > 0) opt.position else idx,
+                    position = opt.position,
                 )
             }
         } else null
@@ -259,7 +311,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun updateQuestion(
@@ -288,7 +346,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun deleteQuestion(questionId: String): AppResult<Unit> = withContext(ioDispatcher) {
@@ -331,7 +395,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun updateOption(
@@ -360,7 +430,13 @@ class TeacherQuizRepositoryImpl(
         val dto = response.body()?.data
             ?: return@withContext AppResult.Failure(AppError.Unexpected)
 
-        AppResult.Success(dto.toDomain())
+        val domain = try {
+            dto.toDomain()
+        } catch (_: IllegalArgumentException) {
+            return@withContext AppResult.Failure(AppError.Unexpected)
+        }
+
+        AppResult.Success(domain)
     }
 
     override suspend fun deleteOption(optionId: String): AppResult<Unit> = withContext(ioDispatcher) {

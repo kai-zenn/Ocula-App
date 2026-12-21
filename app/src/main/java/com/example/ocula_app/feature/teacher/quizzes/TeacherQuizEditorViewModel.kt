@@ -4,8 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.ocula_app.core.common.AppResult
+import com.example.ocula_app.domain.model.QuizStatus
 import com.example.ocula_app.domain.model.QuizVersionStatus
-import com.example.ocula_app.domain.model.TeacherQuizOption
+import com.example.ocula_app.domain.model.TeacherQuizOptionInput
 import com.example.ocula_app.domain.repository.TeacherQuizRepository
 import com.example.ocula_app.feature.teacher.common.formatContentError
 import java.math.BigDecimal
@@ -32,18 +33,26 @@ class TeacherQuizEditorViewModel(
 
     init {
         if (!quizId.isNullOrBlank()) {
-            loadQuizDetail(quizId)
+            loadQuizDetail(quizId, preserveActiveVersionId = false)
         }
     }
 
-    fun loadQuizDetail(qId: String) {
+    fun loadQuizDetail(qId: String, preserveActiveVersionId: Boolean = false) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             when (val result = quizRepository.getQuizDetail(qId)) {
                 is AppResult.Success -> {
                     val detail = result.value
                     val quiz = detail.quiz
-                    val latestVersionSummary = detail.versions.firstOrNull()
+                    val versions = detail.versions
+                    val defaultVersion = versions.firstOrNull { it.status == QuizVersionStatus.DRAFT }
+                        ?: versions.maxByOrNull { it.versionNumber }
+
+                    val targetVersionSummary = if (preserveActiveVersionId && _uiState.value.activeVersionId != null) {
+                        versions.find { it.id == _uiState.value.activeVersionId } ?: defaultVersion
+                    } else {
+                        defaultVersion
+                    }
 
                     _uiState.update {
                         it.copy(
@@ -51,19 +60,19 @@ class TeacherQuizEditorViewModel(
                             quiz = quiz,
                             titleInput = quiz.title,
                             descInput = quiz.description.orEmpty(),
-                            versions = detail.versions,
-                            activeVersionId = latestVersionSummary?.id,
-                            activeVersionNumber = latestVersionSummary?.versionNumber ?: 1,
-                            activeVersionStatus = latestVersionSummary?.status ?: QuizVersionStatus.DRAFT,
-                            instructionsInput = latestVersionSummary?.instructions.orEmpty(),
-                            maxAttemptsInput = (latestVersionSummary?.maxAttempts ?: 1).toString(),
+                            versions = versions,
+                            activeVersionId = targetVersionSummary?.id,
+                            activeVersionNumber = targetVersionSummary?.versionNumber ?: 1,
+                            activeVersionStatus = targetVersionSummary?.status ?: QuizVersionStatus.DRAFT,
+                            instructionsInput = targetVersionSummary?.instructions.orEmpty(),
+                            maxAttemptsInput = targetVersionSummary?.maxAttempts?.toString().orEmpty(),
                         )
                     }
 
-                    if (latestVersionSummary != null) {
-                        loadVersionDetail(latestVersionSummary.id)
+                    if (targetVersionSummary != null) {
+                        loadVersionDetail(targetVersionSummary.id)
                     } else {
-                        _uiState.update { it.copy(isLoading = false) }
+                        _uiState.update { it.copy(isLoading = false, questions = emptyList()) }
                     }
                 }
                 is AppResult.Failure -> {
@@ -89,7 +98,7 @@ class TeacherQuizEditorViewModel(
                         activeVersionNumber = version.versionNumber,
                         activeVersionStatus = version.status,
                         instructionsInput = version.instructions.orEmpty(),
-                        maxAttemptsInput = (version.maxAttempts ?: 1).toString(),
+                        maxAttemptsInput = version.maxAttempts?.toString().orEmpty(),
                         questions = version.questions,
                     )
                 }
@@ -98,6 +107,7 @@ class TeacherQuizEditorViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
+                        questions = emptyList(),
                         errorMessage = formatContentError(result.error),
                     )
                 }
@@ -131,7 +141,8 @@ class TeacherQuizEditorViewModel(
 
     fun onMaxAttemptsChanged(value: String) {
         val digits = value.filter { it.isDigit() }
-        _uiState.update { it.copy(maxAttemptsInput = digits, errorMessage = null) }
+        val finalValue = if (digits == "0") "" else digits
+        _uiState.update { it.copy(maxAttemptsInput = finalValue, errorMessage = null) }
     }
 
     fun saveQuizMetadata() {
@@ -167,7 +178,29 @@ class TeacherQuizEditorViewModel(
                     val quiz = result.value
                     _uiState.update { it.copy(quizId = quiz.id, quiz = quiz) }
                     _effects.send(TeacherQuizEditorEffect.ShowMessage("Informasi kuis berhasil disimpan"))
-                    loadQuizDetail(quiz.id)
+                    loadQuizDetail(quiz.id, preserveActiveVersionId = true)
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { it.copy(errorMessage = formatContentError(result.error)) }
+                }
+            }
+        }
+    }
+
+    fun updateQuizStatus(status: QuizStatus) {
+        val currentState = _uiState.value
+        val currentQuizId = currentState.quizId ?: return
+        if (currentState.isSavingQuiz) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingQuiz = true, errorMessage = null) }
+            val result = quizRepository.updateQuiz(quizId = currentQuizId, status = status)
+            _uiState.update { it.copy(isSavingQuiz = false) }
+
+            when (result) {
+                is AppResult.Success -> {
+                    _effects.send(TeacherQuizEditorEffect.ShowMessage("Status kuis berhasil diubah"))
+                    loadQuizDetail(currentQuizId, preserveActiveVersionId = true)
                 }
                 is AppResult.Failure -> {
                     _uiState.update { it.copy(errorMessage = formatContentError(result.error)) }
@@ -181,7 +214,26 @@ class TeacherQuizEditorViewModel(
         val currentQuizId = currentState.quizId ?: return
         if (currentState.isCreatingVersion) return
 
-        val attempts = currentState.maxAttemptsInput.toIntOrNull() ?: 1
+        if (currentState.versions.any { it.status == QuizVersionStatus.DRAFT }) {
+            _uiState.update { it.copy(errorMessage = "Sudah ada versi DRAFT. Selesaikan atau publikasikan versi DRAFT yang ada terlebih dahulu.") }
+            return
+        }
+        if (currentState.quiz?.status == QuizStatus.ARCHIVED) {
+            _uiState.update { it.copy(errorMessage = "Kuis berstatus ARCHIVED tidak dapat ditambahkan versi baru.") }
+            return
+        }
+
+        val attemptsStr = currentState.maxAttemptsInput.trim()
+        val attempts = if (attemptsStr.isBlank()) {
+            null
+        } else {
+            val parsed = attemptsStr.toIntOrNull()
+            if (parsed == null || parsed < 1) {
+                _uiState.update { it.copy(errorMessage = "Batas percobaan maksimal wajib integer >= 1") }
+                return
+            }
+            parsed
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isCreatingVersion = true, errorMessage = null) }
@@ -195,7 +247,49 @@ class TeacherQuizEditorViewModel(
             when (result) {
                 is AppResult.Success -> {
                     _effects.send(TeacherQuizEditorEffect.ShowMessage("Versi draft baru berhasil dibuat"))
-                    loadQuizDetail(currentQuizId)
+                    loadQuizDetail(currentQuizId, preserveActiveVersionId = false)
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { it.copy(errorMessage = formatContentError(result.error)) }
+                }
+            }
+        }
+    }
+
+    fun saveVersionSettings() {
+        val currentState = _uiState.value
+        val versionId = currentState.activeVersionId ?: return
+        if (currentState.isSavingVersion) return
+        if (currentState.activeVersionStatus != QuizVersionStatus.DRAFT) {
+            _uiState.update { it.copy(errorMessage = "Pengaturan hanya dapat disimpan pada versi DRAFT.") }
+            return
+        }
+
+        val attemptsStr = currentState.maxAttemptsInput.trim()
+        val attempts = if (attemptsStr.isBlank()) {
+            null
+        } else {
+            val parsed = attemptsStr.toIntOrNull()
+            if (parsed == null || parsed < 1) {
+                _uiState.update { it.copy(errorMessage = "Batas percobaan maksimal wajib integer >= 1") }
+                return
+            }
+            parsed
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingVersion = true, errorMessage = null) }
+            val result = quizRepository.updateQuizVersion(
+                versionId = versionId,
+                instructions = currentState.instructionsInput.trim(),
+                maxAttempts = attempts,
+            )
+            _uiState.update { it.copy(isSavingVersion = false) }
+
+            when (result) {
+                is AppResult.Success -> {
+                    _effects.send(TeacherQuizEditorEffect.ShowMessage("Pengaturan versi berhasil disimpan"))
+                    loadVersionDetail(versionId)
                 }
                 is AppResult.Failure -> {
                     _uiState.update { it.copy(errorMessage = formatContentError(result.error)) }
@@ -206,8 +300,32 @@ class TeacherQuizEditorViewModel(
 
     fun selectVersion(versionId: String) {
         viewModelScope.launch {
+            val previousState = _uiState.value
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            loadVersionDetail(versionId)
+            when (val result = quizRepository.getQuizVersion(versionId)) {
+                is AppResult.Success -> {
+                    val version = result.value
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            activeVersionId = version.id,
+                            activeVersionNumber = version.versionNumber,
+                            activeVersionStatus = version.status,
+                            instructionsInput = version.instructions.orEmpty(),
+                            maxAttemptsInput = version.maxAttempts?.toString().orEmpty(),
+                            questions = version.questions,
+                        )
+                    }
+                }
+                is AppResult.Failure -> {
+                    _uiState.update {
+                        previousState.copy(
+                            isLoading = false,
+                            errorMessage = formatContentError(result.error),
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -238,6 +356,7 @@ class TeacherQuizEditorViewModel(
     fun addQuestion() {
         val currentState = _uiState.value
         val versionId = currentState.activeVersionId ?: return
+        if (currentState.isSavingQuestion) return
         if (currentState.activeVersionStatus != QuizVersionStatus.DRAFT) {
             _uiState.update { it.copy(errorMessage = "Soal hanya dapat ditambahkan pada versi DRAFT.") }
             return
@@ -249,16 +368,30 @@ class TeacherQuizEditorViewModel(
             return
         }
 
-        val inlineOptions = currentState.optionInputs.mapIndexed { idx, text ->
-            TeacherQuizOption(
-                id = "",
-                questionId = "",
-                contentJson = null,
-                contentText = text.trim().ifBlank { "Pilihan ${idx + 1}" },
-                isCorrect = idx == currentState.correctOptionIndex,
-                position = idx,
+        val filledOptions = currentState.optionInputs.mapIndexed { idx, text ->
+            Pair(text.trim(), idx)
+        }.filter { it.first.isNotBlank() }
+
+        if (filledOptions.size < 2) {
+            _uiState.update { it.copy(errorMessage = "Setiap soal harus memiliki minimal 2 pilihan jawaban yang terisi.") }
+            return
+        }
+
+        val correctText = currentState.optionInputs.getOrNull(currentState.correctOptionIndex)?.trim().orEmpty()
+        if (correctText.isBlank()) {
+            _uiState.update { it.copy(errorMessage = "Pilihan yang dipilih sebagai jawaban benar tidak boleh kosong.") }
+            return
+        }
+
+        val optionInputs = filledOptions.mapIndexed { newIdx, (text, originalIdx) ->
+            TeacherQuizOptionInput(
+                contentText = text,
+                isCorrect = originalIdx == currentState.correctOptionIndex,
+                position = newIdx,
             )
         }
+
+        val newPosition = (currentState.questions.maxOfOrNull { it.position } ?: -1) + 1
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingQuestion = true, errorMessage = null) }
@@ -266,8 +399,8 @@ class TeacherQuizEditorViewModel(
                 versionId = versionId,
                 promptText = prompt,
                 points = BigDecimal("1.000"),
-                position = currentState.questions.size,
-                options = inlineOptions,
+                position = newPosition,
+                options = optionInputs,
             )
             _uiState.update { it.copy(isSavingQuestion = false) }
 
@@ -294,6 +427,7 @@ class TeacherQuizEditorViewModel(
     fun deleteQuestion(questionId: String) {
         val currentState = _uiState.value
         val versionId = currentState.activeVersionId ?: return
+        if (currentState.isSavingQuestion) return
         if (currentState.activeVersionStatus != QuizVersionStatus.DRAFT) return
 
         viewModelScope.launch {
@@ -316,7 +450,7 @@ class TeacherQuizEditorViewModel(
     fun publishVersion() {
         val currentState = _uiState.value
         val versionId = currentState.activeVersionId ?: return
-        if (currentState.isPublishingVersion) return
+        if (currentState.isPublishingVersion || currentState.isSavingQuestion || currentState.isSavingVersion) return
 
         if (currentState.questions.isEmpty()) {
             _uiState.update { it.copy(errorMessage = "Versi kuis harus memiliki minimal 1 soal sebelum dipublikasikan.") }
@@ -339,7 +473,7 @@ class TeacherQuizEditorViewModel(
             when (result) {
                 is AppResult.Success -> {
                     _effects.send(TeacherQuizEditorEffect.ShowMessage("Versi kuis berhasil dipublikasikan"))
-                    currentState.quizId?.let { loadQuizDetail(it) }
+                    currentState.quizId?.let { loadQuizDetail(it, preserveActiveVersionId = true) }
                 }
                 is AppResult.Failure -> {
                     _uiState.update { it.copy(errorMessage = formatContentError(result.error)) }

@@ -8,13 +8,58 @@ import com.example.ocula_app.domain.model.TeacherQuizDetail
 import com.example.ocula_app.domain.model.TeacherQuizOption
 import com.example.ocula_app.domain.model.TeacherQuizQuestion
 import com.example.ocula_app.domain.model.TeacherQuizVersion
+import kotlinx.serialization.json.JsonNull
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+
+fun JsonObject?.parseTextField(): String {
+    val obj = this ?: return ""
+    if (obj.isEmpty() || !obj.containsKey("text")) return ""
+    val element = obj["text"] ?: return ""
+    if (element is JsonNull) {
+        throw IllegalArgumentException("Field 'text' cannot be JsonNull")
+    }
+    val primitive = element as? JsonPrimitive
+        ?: throw IllegalArgumentException("Field 'text' must be a JSON primitive string")
+    if (!primitive.isString) {
+        throw IllegalArgumentException("Field 'text' must be a JSON string, got: $primitive")
+    }
+    return primitive.content
+}
+
+fun JsonObject?.parseMaxAttempts(): Int? {
+    val obj = this ?: return null
+    val element = obj["max_attempts"] ?: return null
+    if (element is JsonNull) return null
+    val primitive = element as? JsonPrimitive ?: return null
+    if (primitive.isString) return null
+    val intVal = primitive.intOrNull ?: return null
+    return if (intVal > 0) intVal else null
+}
+
+fun parsePoints(pointsStr: String): BigDecimal {
+    val bd = try {
+        BigDecimal(pointsStr)
+    } catch (e: Throwable) {
+        throw IllegalArgumentException("Invalid points format: $pointsStr", e)
+    }
+    if (bd < BigDecimal.ZERO) {
+        throw IllegalArgumentException("Points cannot be negative: $bd")
+    }
+    if (bd.scale() > 3) {
+        throw IllegalArgumentException("Points cannot have more than 3 decimal places: $bd")
+    }
+    val intPartPrecision = bd.precision() - bd.scale()
+    if (intPartPrecision > 9 && bd >= BigDecimal.TEN.pow(9)) {
+        throw IllegalArgumentException("Integer part of points cannot exceed 999999999: $bd")
+    }
+    return bd.setScale(3, RoundingMode.UNNECESSARY)
+}
 
 fun QuizResponseDto.toDomain(): Quiz {
     val statusEnum = QuizStatus.fromString(status)
@@ -42,7 +87,7 @@ fun TeacherQuizDetailResponseDto.toDomain(): TeacherQuizDetail {
         createdAt = createdAt,
         updatedAt = updatedAt,
     )
-    val mappedVersions = versions.map { it.toSummaryDomain() }
+    val mappedVersions = versions?.map { it.toSummaryDomain() } ?: emptyList()
     return TeacherQuizDetail(
         quiz = quiz,
         versions = mappedVersions,
@@ -52,9 +97,7 @@ fun TeacherQuizDetailResponseDto.toDomain(): TeacherQuizDetail {
 fun TeacherQuizVersionResponseDto.toSummaryDomain(): QuizVersionSummary {
     val statusEnum = QuizVersionStatus.fromString(status)
         ?: throw IllegalArgumentException("Unknown quiz version status: $status")
-    val maxAttempts = runCatching {
-        settingsJson?.get("max_attempts")?.jsonPrimitive?.intOrNull
-    }.getOrNull()
+    val maxAttempts = settingsJson.parseMaxAttempts()
 
     return QuizVersionSummary(
         id = id,
@@ -72,9 +115,7 @@ fun TeacherQuizVersionResponseDto.toSummaryDomain(): QuizVersionSummary {
 fun TeacherQuizVersionResponseDto.toDomain(): TeacherQuizVersion {
     val statusEnum = QuizVersionStatus.fromString(status)
         ?: throw IllegalArgumentException("Unknown quiz version status: $status")
-    val maxAttempts = runCatching {
-        settingsJson?.get("max_attempts")?.jsonPrimitive?.intOrNull
-    }.getOrNull()
+    val maxAttempts = settingsJson.parseMaxAttempts()
     val mappedQuestions = questions?.map { it.toDomain() } ?: emptyList()
 
     return TeacherQuizVersion(
@@ -83,7 +124,6 @@ fun TeacherQuizVersionResponseDto.toDomain(): TeacherQuizVersion {
         versionNumber = versionNumber,
         status = statusEnum,
         instructions = instructions,
-        settingsJson = settingsJson,
         maxAttempts = maxAttempts,
         publishedAt = publishedAt,
         questions = mappedQuestions,
@@ -97,20 +137,13 @@ fun TeacherQuizQuestionResponseDto.toDomain(): TeacherQuizQuestion {
         throw IllegalArgumentException("Unsupported question type: $questionType")
     }
 
-    val parsedPrompt = runCatching {
-        promptJson?.get("text")?.jsonPrimitive?.content.orEmpty()
-    }.getOrDefault("")
-
-    val parsedPoints = runCatching {
-        BigDecimal(points).setScale(3, RoundingMode.HALF_UP)
-    }.getOrDefault(BigDecimal("1.000"))
-
+    val parsedPrompt = promptJson.parseTextField()
+    val parsedPoints = parsePoints(points)
     val mappedOptions = options?.map { it.toDomain() } ?: emptyList()
 
     return TeacherQuizQuestion(
         id = id,
         quizVersionId = quizVersionId,
-        promptJson = promptJson,
         promptText = parsedPrompt,
         questionType = questionType,
         points = parsedPoints,
@@ -120,14 +153,11 @@ fun TeacherQuizQuestionResponseDto.toDomain(): TeacherQuizQuestion {
 }
 
 fun TeacherQuizOptionResponseDto.toDomain(): TeacherQuizOption {
-    val parsedContent = runCatching {
-        contentJson?.get("text")?.jsonPrimitive?.content.orEmpty()
-    }.getOrDefault("")
+    val parsedContent = contentJson.parseTextField()
 
     return TeacherQuizOption(
         id = id,
         questionId = questionId,
-        contentJson = contentJson,
         contentText = parsedContent,
         isCorrect = isCorrect,
         position = position,
@@ -147,5 +177,15 @@ fun String.toOptionJsonObject(): JsonObject {
 }
 
 fun BigDecimal.toPointsString(): String {
-    return this.setScale(3, RoundingMode.HALF_UP).toPlainString()
+    if (this < BigDecimal.ZERO) {
+        throw IllegalArgumentException("Points cannot be negative: $this")
+    }
+    if (this.scale() > 3) {
+        throw IllegalArgumentException("Points cannot have more than 3 decimal places: $this")
+    }
+    val intPartPrecision = this.precision() - this.scale()
+    if (intPartPrecision > 9 && this >= BigDecimal.TEN.pow(9)) {
+        throw IllegalArgumentException("Integer part of points cannot exceed 999999999: $this")
+    }
+    return this.setScale(3, RoundingMode.UNNECESSARY).toPlainString()
 }
