@@ -21,7 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.ocula_app.domain.model.QuizAttemptResult
+import java.math.BigDecimal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,9 +122,10 @@ fun StudentQuizResultScreen(
 
                     OutlinedButton(
                         onClick = onLoadHistory,
+                        enabled = !uiState.isLoadingHistory,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Lihat Riwayat Attempt")
+                        Text(if (uiState.isLoadingHistory) "Memuat Riwayat..." else "Lihat Riwayat Attempt")
                     }
 
                     if (uiState.showHistory) {
@@ -146,6 +150,9 @@ fun StudentQuizResultScreen(
                                     text = "Gagal memuat riwayat: ${uiState.historyError}",
                                     color = MaterialTheme.colorScheme.error,
                                 )
+                                TextButton(onClick = onLoadHistory) {
+                                    Text("Coba Lagi")
+                                }
                             }
 
                             uiState.historyAttempts != null -> {

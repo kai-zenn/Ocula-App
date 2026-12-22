@@ -155,9 +155,7 @@ fun StudentQuizScreen(
                                 ) {
                                     RadioButton(
                                         selected = isSelected,
-                                        onClick = if (!uiState.isSubmitting) {
-                                            { onSelectOption(question.id, option.id) }
-                                        } else null,
+                                        onClick = null,
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(text = option.contentText)
@@ -182,7 +180,7 @@ fun StudentQuizScreen(
 
                         Button(
                             onClick = onSubmitAttempt,
-                            enabled = !uiState.isSubmitting,
+                            enabled = !uiState.isSubmitting && !uiState.userAnswers.isEmpty(),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             if (uiState.isSubmitting) {
