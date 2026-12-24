@@ -1,13 +1,20 @@
 package com.example.ocula_app.feature.student.learning
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.core.common.AppResult
+import com.example.ocula_app.data.remote.content.formatAttachmentError
+import com.example.ocula_app.data.remote.content.getMimeTypeForAttachment
+import com.example.ocula_app.data.remote.content.openAttachmentFile
+import com.example.ocula_app.domain.model.MaterialAttachment
 import com.example.ocula_app.domain.model.MaterialProgressStatus
+import com.example.ocula_app.domain.repository.MaterialAttachmentRepository
 import com.example.ocula_app.domain.repository.StudentContentRepository
 import com.example.ocula_app.domain.repository.StudentProgressRepository
+import java.io.File
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +29,7 @@ class StudentMaterialViewModel(
     val materialId: String,
     private val studentContentRepository: StudentContentRepository,
     private val studentProgressRepository: StudentProgressRepository,
+    private val attachmentRepository: MaterialAttachmentRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -102,6 +110,57 @@ class StudentMaterialViewModel(
                             progressChanged = hasChanged,
                         )
                     }
+
+                    loadAttachments()
+                }
+            }
+        }
+    }
+
+    fun loadAttachments() {
+        val repo = attachmentRepository ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingAttachments = true, attachmentError = null) }
+            when (val result = repo.getStudentAttachments(materialId)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingAttachments = false,
+                            attachments = result.value,
+                        )
+                    }
+                }
+                is AppResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingAttachments = false,
+                            attachmentError = formatAttachmentError(result.error),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun downloadAndOpenAttachment(context: Context, attachment: MaterialAttachment) {
+        val repo = attachmentRepository ?: return
+        if (_uiState.value.downloadingAttachmentId != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(downloadingAttachmentId = attachment.id, attachmentError = null) }
+            val targetFile = File(context.cacheDir, "attachments/${attachment.fileName}")
+            when (val result = repo.downloadStudentAttachment(attachment.id, targetFile)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(downloadingAttachmentId = null) }
+                    openAttachmentFile(context, result.value, getMimeTypeForAttachment(attachment.fileType, attachment.fileName))
+                }
+                is AppResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            downloadingAttachmentId = null,
+                            attachmentError = formatAttachmentError(result.error),
+                        )
+                    }
                 }
             }
         }
@@ -179,6 +238,7 @@ class StudentMaterialViewModel(
         private val materialId: String,
         private val studentContentRepository: StudentContentRepository,
         private val studentProgressRepository: StudentProgressRepository,
+        private val attachmentRepository: MaterialAttachmentRepository? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -187,6 +247,7 @@ class StudentMaterialViewModel(
                 materialId = materialId,
                 studentContentRepository = studentContentRepository,
                 studentProgressRepository = studentProgressRepository,
+                attachmentRepository = attachmentRepository,
             ) as T
         }
     }
