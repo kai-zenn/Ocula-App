@@ -9,13 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,6 +33,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.ocula_app.data.remote.content.formatFileSize
+import com.example.ocula_app.domain.model.MaterialAttachment
 import com.example.ocula_app.domain.model.PublicationStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,11 +50,19 @@ fun TeacherMaterialEditorScreen(
     onArchiveClick: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onAddAttachmentClick: () -> Unit = {},
+    onDismissPermissionConsent: () -> Unit = {},
+    onConsentGranted: () -> Unit = {},
+    onConfirmDeleteAttachment: (MaterialAttachment) -> Unit = {},
+    onDismissDeleteConsent: () -> Unit = {},
+    onDeleteAttachment: (String) -> Unit = {},
+    onDownloadAttachment: (MaterialAttachment) -> Unit = {},
 ) {
     val isEditMode = !state.materialId.isNullOrBlank()
     val isDraft = state.publicationStatus == PublicationStatus.DRAFT
     val isPublished = state.publicationStatus == PublicationStatus.PUBLISHED
     val isArchived = state.publicationStatus == PublicationStatus.ARCHIVED
+    val isBusy = state.isSaving || state.isPublishing || state.isArchiving || state.isUploadingAttachment
 
     val titleText = if (isEditMode) "Detail & Edit Materi" else "Buat Materi Baru"
 
@@ -157,12 +170,79 @@ fun TeacherMaterialEditorScreen(
                     }
                 }
 
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                // LAMPIRAN MATERI SECTION
+                Text(
+                    text = "Lampiran Materi",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+
+                if (!isEditMode) {
+                    Text(
+                        text = "Simpan materi terlebih dahulu untuk menambahkan lampiran file (PDF, DOCX, PPTX).",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    if (state.isLoadingAttachments) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 8.dp))
+                            Text("Memuat lampiran...")
+                        }
+                    } else if (state.attachments.isEmpty()) {
+                        Text(
+                            text = "Belum ada lampiran file.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        state.attachments.forEach { attachment ->
+                            AttachmentItemCard(
+                                attachment = attachment,
+                                isDraft = isDraft,
+                                isDownloading = state.downloadingAttachmentId == attachment.id,
+                                isDeleting = state.deletingAttachmentId == attachment.id,
+                                isBusy = isBusy,
+                                onDownload = { onDownloadAttachment(attachment) },
+                                onDelete = { onConfirmDeleteAttachment(attachment) },
+                            )
+                        }
+                    }
+
+                    if (state.isUploadingAttachment) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 8.dp))
+                            Text("Mengunggah lampiran...")
+                        }
+                    }
+
+                    if (!state.attachmentError.isNullOrBlank()) {
+                        Text(
+                            text = state.attachmentError,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+
+                    if (isDraft) {
+                        OutlinedButton(
+                            onClick = onAddAttachmentClick,
+                            enabled = !isBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Tambah Lampiran")
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 if (isDraft) {
                     Button(
                         onClick = onSaveClick,
-                        enabled = !state.isSaving && !state.isPublishing && !state.isArchiving && state.titleInput.isNotBlank(),
+                        enabled = !isBusy && state.titleInput.isNotBlank(),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         if (state.isSaving) {
@@ -179,7 +259,7 @@ fun TeacherMaterialEditorScreen(
                 if (isEditMode && isDraft) {
                     OutlinedButton(
                         onClick = onPublishClick,
-                        enabled = !state.isSaving && !state.isPublishing && !state.isArchiving,
+                        enabled = !isBusy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         if (state.isPublishing) {
@@ -195,7 +275,7 @@ fun TeacherMaterialEditorScreen(
                 if (isEditMode && !isArchived) {
                     OutlinedButton(
                         onClick = onArchiveClick,
-                        enabled = !state.isSaving && !state.isPublishing && !state.isArchiving,
+                        enabled = !isBusy,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         if (state.isArchiving) {
@@ -205,6 +285,107 @@ fun TeacherMaterialEditorScreen(
                             )
                         }
                         Text("Arsipkan Materi", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        }
+    }
+
+    // Permission consent dialog
+    if (state.showPermissionConsentDialog) {
+        AlertDialog(
+            onDismissRequest = onDismissPermissionConsent,
+            title = { Text("Persetujuan Akses File") },
+            text = { Text("Aplikasi memerlukan izin untuk memilih dan mengunggah file lampiran (PDF, DOCX, PPTX). Lanjutkan?") },
+            confirmButton = {
+                TextButton(onClick = onConsentGranted) {
+                    Text("Lanjutkan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissPermissionConsent) {
+                    Text("Batal")
+                }
+            },
+        )
+    }
+
+    // Delete attachment confirmation dialog
+    if (state.attachmentToDelete != null) {
+        val attachment = state.attachmentToDelete
+        AlertDialog(
+            onDismissRequest = onDismissDeleteConsent,
+            title = { Text("Hapus Lampiran") },
+            text = { Text("Apakah Anda yakin ingin menghapus lampiran '${attachment.fileName}'?") },
+            confirmButton = {
+                TextButton(onClick = { onDeleteAttachment(attachment.id) }) {
+                    Text("Hapus", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDeleteConsent) {
+                    Text("Batal")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun AttachmentItemCard(
+    attachment: MaterialAttachment,
+    isDraft: Boolean,
+    isDownloading: Boolean,
+    isDeleting: Boolean,
+    isBusy: Boolean,
+    onDownload: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = attachment.fileName,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = "${attachment.fileType.uppercase()} • ${formatFileSize(attachment.sizeBytes)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = onDownload,
+                    enabled = !isBusy && !isDownloading && !isDeleting,
+                ) {
+                    if (isDownloading) {
+                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 4.dp))
+                    }
+                    Text("Unduh")
+                }
+                if (isDraft) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    TextButton(
+                        onClick = onDelete,
+                        enabled = !isBusy && !isDownloading && !isDeleting,
+                    ) {
+                        if (isDeleting) {
+                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 4.dp))
+                        }
+                        Text("Hapus", color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

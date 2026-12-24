@@ -1,15 +1,24 @@
 package com.example.ocula_app.feature.teacher.materials
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.ocula_app.core.common.AppResult
+import com.example.ocula_app.data.remote.content.createMultipartPart
+import com.example.ocula_app.data.remote.content.formatAttachmentError
+import com.example.ocula_app.data.remote.content.getMimeTypeForAttachment
+import com.example.ocula_app.data.remote.content.openAttachmentFile
 import com.example.ocula_app.data.remote.content.toJsonObject
+import com.example.ocula_app.domain.model.MaterialAttachment
 import com.example.ocula_app.domain.model.MaterialBlock
 import com.example.ocula_app.domain.model.MaterialContent
 import com.example.ocula_app.domain.model.PublicationStatus
+import com.example.ocula_app.domain.repository.MaterialAttachmentRepository
 import com.example.ocula_app.domain.repository.TeacherContentRepository
 import com.example.ocula_app.feature.teacher.common.formatContentError
+import java.io.File
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +32,7 @@ class TeacherMaterialEditorViewModel(
     val topicId: String,
     val materialId: String?,
     private val contentRepository: TeacherContentRepository,
+    private val attachmentRepository: MaterialAttachmentRepository? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TeacherMaterialEditorUiState(materialId = materialId))
@@ -56,12 +66,38 @@ class TeacherMaterialEditorViewModel(
                             publicationStatus = mat.publicationStatus,
                         )
                     }
+                    loadAttachments(mat.id)
                 }
                 is AppResult.Failure -> {
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             errorMessage = formatContentError(result.error),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun loadAttachments(matId: String) {
+        val repo = attachmentRepository ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingAttachments = true, attachmentError = null) }
+            when (val result = repo.getTeacherAttachments(matId)) {
+                is AppResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingAttachments = false,
+                            attachments = result.value,
+                        )
+                    }
+                }
+                is AppResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingAttachments = false,
+                            attachmentError = formatAttachmentError(result.error),
                         )
                     }
                 }
@@ -95,7 +131,7 @@ class TeacherMaterialEditorViewModel(
 
     fun saveMaterial() {
         val currentState = _uiState.value
-        if (currentState.isSaving || currentState.isPublishing || currentState.isArchiving) return
+        if (currentState.isSaving || currentState.isPublishing || currentState.isArchiving || currentState.isUploadingAttachment) return
         if (currentState.publicationStatus != PublicationStatus.DRAFT) {
             _uiState.update { it.copy(errorMessage = "Hanya materi berstatus DRAFT yang dapat diubah.") }
             return
@@ -156,7 +192,7 @@ class TeacherMaterialEditorViewModel(
     fun publishMaterial() {
         val id = _uiState.value.materialId ?: return
         val currentState = _uiState.value
-        if (currentState.isSaving || currentState.isPublishing || currentState.isArchiving) return
+        if (currentState.isSaving || currentState.isPublishing || currentState.isArchiving || currentState.isUploadingAttachment) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isPublishing = true, errorMessage = null) }
@@ -185,7 +221,7 @@ class TeacherMaterialEditorViewModel(
     fun archiveMaterial() {
         val id = _uiState.value.materialId ?: return
         val currentState = _uiState.value
-        if (currentState.isSaving || currentState.isPublishing || currentState.isArchiving) return
+        if (currentState.isSaving || currentState.isPublishing || currentState.isArchiving || currentState.isUploadingAttachment) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isArchiving = true, errorMessage = null) }
@@ -214,6 +250,126 @@ class TeacherMaterialEditorViewModel(
         }
     }
 
+    fun onShowPermissionConsent() {
+        if (_uiState.value.isUploadingAttachment) return
+        _uiState.update { it.copy(showPermissionConsentDialog = true) }
+    }
+
+    fun onDismissPermissionConsent() {
+        _uiState.update { it.copy(showPermissionConsentDialog = false) }
+    }
+
+    fun onConsentGranted() {
+        _uiState.update { it.copy(showPermissionConsentDialog = false) }
+        viewModelScope.launch {
+            _effects.send(TeacherMaterialEditorEffect.LaunchDocumentPicker)
+        }
+    }
+
+    fun uploadAttachment(context: Context, uri: Uri) {
+        val matId = _uiState.value.materialId ?: return
+        val repo = attachmentRepository ?: return
+        if (_uiState.value.isUploadingAttachment) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUploadingAttachment = true, attachmentError = null) }
+            val uploadInfo = createMultipartPart(context, uri)
+            if (uploadInfo == null) {
+                _uiState.update {
+                    it.copy(
+                        isUploadingAttachment = false,
+                        attachmentError = "Gagal membaca file yang dipilih.",
+                    )
+                }
+                return@launch
+            }
+
+            try {
+                when (val result = repo.uploadTeacherAttachment(matId, uploadInfo.part)) {
+                    is AppResult.Success -> {
+                        _uiState.update { state ->
+                            state.copy(
+                                isUploadingAttachment = false,
+                                attachments = state.attachments + result.value,
+                            )
+                        }
+                        _effects.send(TeacherMaterialEditorEffect.ShowMessage("Lampiran berhasil diunggah"))
+                    }
+                    is AppResult.Failure -> {
+                        _uiState.update { state ->
+                            state.copy(
+                                isUploadingAttachment = false,
+                                attachmentError = formatAttachmentError(result.error),
+                            )
+                        }
+                    }
+                }
+            } finally {
+                uploadInfo.tempFile.delete()
+            }
+        }
+    }
+
+    fun confirmDeleteAttachment(attachment: MaterialAttachment) {
+        _uiState.update { it.copy(attachmentToDelete = attachment) }
+    }
+
+    fun onDismissDeleteConsent() {
+        _uiState.update { it.copy(attachmentToDelete = null) }
+    }
+
+    fun deleteAttachment(attachmentId: String) {
+        val repo = attachmentRepository ?: return
+        if (_uiState.value.deletingAttachmentId != null || _uiState.value.isUploadingAttachment) return
+        _uiState.update { it.copy(attachmentToDelete = null, deletingAttachmentId = attachmentId, attachmentError = null) }
+
+        viewModelScope.launch {
+            when (val result = repo.deleteTeacherAttachment(attachmentId)) {
+                is AppResult.Success -> {
+                    _uiState.update { state ->
+                        state.copy(
+                            deletingAttachmentId = null,
+                            attachments = state.attachments.filterNot { it.id == attachmentId },
+                        )
+                    }
+                    _effects.send(TeacherMaterialEditorEffect.ShowMessage("Lampiran berhasil dihapus"))
+                }
+                is AppResult.Failure -> {
+                    _uiState.update { state ->
+                        state.copy(
+                            deletingAttachmentId = null,
+                            attachmentError = formatAttachmentError(result.error),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun downloadAndOpenAttachment(context: Context, attachment: MaterialAttachment) {
+        val repo = attachmentRepository ?: return
+        if (_uiState.value.downloadingAttachmentId != null) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(downloadingAttachmentId = attachment.id, attachmentError = null) }
+            val targetFile = File(context.cacheDir, "attachments/${attachment.fileName}")
+            when (val result = repo.downloadTeacherAttachment(attachment.id, targetFile)) {
+                is AppResult.Success -> {
+                    _uiState.update { it.copy(downloadingAttachmentId = null) }
+                    openAttachmentFile(context, result.value, getMimeTypeForAttachment(attachment.fileType, attachment.fileName))
+                }
+                is AppResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            downloadingAttachmentId = null,
+                            attachmentError = formatAttachmentError(result.error),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     fun onBackClick() {
         viewModelScope.launch {
             _effects.send(TeacherMaterialEditorEffect.NavigateBack)
@@ -224,10 +380,11 @@ class TeacherMaterialEditorViewModel(
         private val topicId: String,
         private val materialId: String?,
         private val repository: TeacherContentRepository,
+        private val attachmentRepository: MaterialAttachmentRepository? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return TeacherMaterialEditorViewModel(topicId, materialId, repository) as T
+            return TeacherMaterialEditorViewModel(topicId, materialId, repository, attachmentRepository) as T
         }
     }
 }
