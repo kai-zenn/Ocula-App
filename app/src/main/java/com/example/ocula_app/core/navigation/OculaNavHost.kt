@@ -393,10 +393,15 @@ private fun NavGraphBuilder.teacherGraph(
                 return@composable
             }
             val context = LocalContext.current
-            val repository = (context.applicationContext as OculaApplication).container.teacherContentRepository
+            val container = (context.applicationContext as OculaApplication).container
             val viewModel: TeacherMaterialEditorViewModel = viewModel(
                 key = "${route.topicId}_${route.materialId ?: "new"}",
-                factory = TeacherMaterialEditorViewModel.Factory(route.topicId, route.materialId, repository),
+                factory = TeacherMaterialEditorViewModel.Factory(
+                    topicId = route.topicId,
+                    materialId = route.materialId,
+                    repository = container.teacherContentRepository,
+                    attachmentRepository = container.materialAttachmentRepository,
+                ),
             )
             TeacherMaterialEditorRoute(
                 viewModel = viewModel,
@@ -572,6 +577,7 @@ private fun NavGraphBuilder.studentGraph(
                     materialId = route.materialId,
                     studentContentRepository = container.studentContentRepository,
                     studentProgressRepository = container.studentProgressRepository,
+                    attachmentRepository = container.materialAttachmentRepository,
                 ),
             )
             StudentMaterialRoute(
