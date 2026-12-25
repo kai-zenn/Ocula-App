@@ -11,6 +11,7 @@ val PrimarySoft = Color(0xFFDDF3F0)
 val Background = Color(0xFFF4F6F5)
 val Surface = Color(0xFFFFFFFF)
 val Border = Color(0xFFE3E8E6)
+val Outline = Color(0xFFD5DEDA)
 
 // Text
 val TextPrimary = Color(0xFF111A18)
