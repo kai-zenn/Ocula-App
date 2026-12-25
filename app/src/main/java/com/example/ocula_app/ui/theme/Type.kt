@@ -20,6 +20,11 @@ val Manrope = FontFamily(
     Font(R.font.manrope_bold, FontWeight.Bold)
 )
 
+val Lexend = FontFamily(
+    Font(R.font.lexend_medium, FontWeight.Medium),
+    Font(R.font.lexend_semibold, FontWeight.SemiBold)
+)
+
 val OculaTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = PlusJakartaSans,

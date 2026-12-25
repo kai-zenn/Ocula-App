@@ -1,19 +1,44 @@
 package com.example.ocula_app.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ocula_app.ui.theme.*
+import com.example.ocula_app.ui.theme.Border
+import com.example.ocula_app.ui.theme.Disabled
+import com.example.ocula_app.ui.theme.Error
+import com.example.ocula_app.ui.theme.Manrope
+import com.example.ocula_app.ui.theme.Outline
+import com.example.ocula_app.ui.theme.Primary
+import com.example.ocula_app.ui.theme.PrimaryPressed
+import com.example.ocula_app.ui.theme.PrimarySoft
+import com.example.ocula_app.ui.theme.TextPrimary
 
 enum class AppButtonVariant {
     Primary,
@@ -23,6 +48,10 @@ enum class AppButtonVariant {
     DestructiveFilled,
 }
 
+/**
+ * Tombol aplikasi. Saat ditekan: skala turun ke 0.97 dan warna berpindah
+ * (Primary untuk tombol utama, Primary Soft untuk tombol outline).
+ */
 @Composable
 fun AppButton(
     text: String,
@@ -36,15 +65,25 @@ fun AppButton(
     fillMaxWidth: Boolean = true,
 ) {
     val shape = RoundedCornerShape(16.dp)
-    val baseModifier = modifier
-        .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
-        .defaultMinSize(minHeight = minHeight)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
 
     val isEnabled = enabled && !isLoading
+    val showPressed = isPressed && isEnabled
+
+    val pressScale by animateFloatAsState(
+        targetValue = if (showPressed) 0.97f else 1f,
+        label = "appButtonPressScale",
+    )
 
     val containerColor = when (variant) {
-        AppButtonVariant.Primary -> if (isEnabled) PrimaryPressed else Border
+        AppButtonVariant.Primary -> when {
+            !isEnabled -> Border
+            showPressed -> Primary
+            else -> PrimaryPressed
+        }
         AppButtonVariant.DestructiveFilled -> if (isEnabled) Error else Border
+        AppButtonVariant.SecondaryPrimary -> if (showPressed) PrimarySoft else Color.Transparent
         else -> Color.Transparent
     }
 
@@ -63,11 +102,20 @@ fun AppButton(
         else -> null
     }
 
+    val baseModifier = modifier
+        .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
+        .defaultMinSize(minHeight = minHeight)
+        .graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        }
+
     Button(
         onClick = onClick,
         enabled = isEnabled,
         shape = shape,
         border = borderStroke,
+        interactionSource = interactionSource,
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,

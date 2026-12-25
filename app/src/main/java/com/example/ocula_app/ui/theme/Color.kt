@@ -15,7 +15,7 @@ val Outline = Color(0xFFD5DEDA)
 
 // Text
 val TextPrimary = Color(0xFF111A18)
-val TextSecondary = Color(0xFF5B6663)
+val TextSecondary = Color(0xFF4F5B58)
 val Disabled = Color(0xFFA3ADAA)
 
 // Semantic
