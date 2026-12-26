@@ -24,8 +24,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ocula_app.domain.model.QuizAttemptResult
+import com.example.ocula_app.feature.student.common.formatScore
+import com.example.ocula_app.ui.components.OculaTopAppBar
 import java.math.BigDecimal
 
+/**
+ * Layar hasil kuis: menampilkan ringkasan skor, status kuis, waktu pengerjaan, dan riwayat percobaan.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentQuizResultScreen(
@@ -37,19 +42,7 @@ fun StudentQuizResultScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Hasil Kuis",
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    TextButton(onClick = onNavigateToSubjects) {
-                        Text("Mata Pelajaran")
-                    }
-                },
-            )
+            OculaTopAppBar(title = "Hasil kuis", onBackClick = onNavigateToSubjects)
         },
         modifier = modifier,
     ) { innerPadding ->
@@ -88,13 +81,7 @@ fun StudentQuizResultScreen(
                     Text(text = "Status: ${attempt.status}")
                     Spacer(modifier = Modifier.height(4.dp))
 
-                    val scoreText = if (attempt.score != null && attempt.maxScore != null) {
-                        "${attempt.score} / ${attempt.maxScore}"
-                    } else if (attempt.score != null) {
-                        "${attempt.score}"
-                    } else {
-                        "Belum dinilai / Tidak ada skor"
-                    }
+                    val scoreText = formatScore(attempt.score, attempt.maxScore) ?: "Belum dinilai"
                     Text(
                         text = "Nilai: $scoreText",
                         style = MaterialTheme.typography.titleMedium,
@@ -115,7 +102,7 @@ fun StudentQuizResultScreen(
                         onClick = onNavigateToSubjects,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Kembali ke Mata Pelajaran")
+                        Text("Kembali ke ruang")
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
