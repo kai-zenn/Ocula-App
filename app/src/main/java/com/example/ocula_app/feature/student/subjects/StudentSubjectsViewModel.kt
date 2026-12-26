@@ -6,10 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.core.common.AppResult
 import com.example.ocula_app.domain.repository.StudentContentRepository
-import com.example.ocula_app.domain.repository.StudentProgressRepository
 import com.example.ocula_app.domain.repository.StudentQuizRepository
+import com.example.ocula_app.domain.repository.StudentSpaceRepository
+import com.example.ocula_app.feature.student.common.formatScore
+import com.example.ocula_app.feature.student.common.latestSubmittedAttempt
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,15 +23,16 @@ import kotlinx.coroutines.launch
 class StudentSubjectsViewModel(
     val spaceId: String,
     val enrollmentId: String,
+    private val studentSpaceRepository: StudentSpaceRepository,
     private val studentContentRepository: StudentContentRepository,
     private val studentQuizRepository: StudentQuizRepository,
-    private val studentProgressRepository: StudentProgressRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         StudentSubjectsUiState(
             spaceId = spaceId,
             enrollmentId = enrollmentId,
+            isLoading = true,
         )
     )
     val uiState: StateFlow<StudentSubjectsUiState> = _uiState.asStateFlow()
@@ -38,87 +40,42 @@ class StudentSubjectsViewModel(
     private val _effects = Channel<StudentSubjectsEffect>(Channel.BUFFERED)
     val effects: Flow<StudentSubjectsEffect> = _effects.receiveAsFlow()
 
-    private var loadTopicsJob: Job? = null
-    private var loadContentJob: Job? = null
+    private var quizJob: Job? = null
 
     init {
-        loadInitial()
+        loadRoom()
     }
 
     fun onRefresh() {
-        loadInitial()
+        loadRoom()
     }
 
-    fun refreshProgressOnly() {
+    fun loadRoom() {
         viewModelScope.launch {
-            when (val progressResult = studentProgressRepository.getLearningProgress(enrollmentId)) {
-                is AppResult.Success -> {
-                    val statusMap = progressResult.value.materials.associate { it.materialId to it.status }
-                    _uiState.update {
-                        it.copy(materialStatusById = statusMap)
-                    }
-                }
-                is AppResult.Failure -> {
-                    // Mengabaikan error refresh progres agar tidak mengganggu state tampilan utama
-                }
-            }
-        }
-    }
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-    fun loadInitial() {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoadingSubjects = true,
-                    errorMessage = null,
-                    topicErrorMessage = null,
-                )
-            }
-
-            val progressResult = studentProgressRepository.getLearningProgress(enrollmentId)
-            val statusMap = if (progressResult is AppResult.Success) {
-                progressResult.value.materials.associate { it.materialId to it.status }
-            } else {
-                emptyMap()
-            }
+            val spaceName = (studentSpaceRepository.getLearningSpaces() as? AppResult.Success)
+                ?.value
+                ?.firstOrNull { it.id == spaceId }
+                ?.name
+                ?: ""
 
             when (val subjectsResult = studentContentRepository.getSubjects(spaceId)) {
                 is AppResult.Success -> {
-                    val subjectsList = subjectsResult.value
-                    val currentSelectedId = _uiState.value.selectedSubjectId
-                    val targetSubjectId = if (subjectsList.any { it.id == currentSelectedId }) {
-                        currentSelectedId
-                    } else {
-                        subjectsList.firstOrNull()?.id
-                    }
-
                     _uiState.update {
                         it.copy(
-                            isLoadingSubjects = false,
-                            subjects = subjectsList,
-                            materialStatusById = statusMap,
-                            selectedSubjectId = targetSubjectId,
+                            isLoading = false,
+                            spaceName = spaceName,
+                            subjects = subjectsResult.value,
                         )
                     }
-
-                    if (targetSubjectId != null) {
-                        loadTopicsForSubject(targetSubjectId)
-                    } else {
-                        _uiState.update {
-                            it.copy(
-                                topics = emptyList(),
-                                selectedTopicId = null,
-                                materials = emptyList(),
-                                quizzes = emptyList(),
-                            )
-                        }
-                    }
+                    loadQuizzes()
                 }
                 is AppResult.Failure -> {
                     _uiState.update {
                         it.copy(
-                            isLoadingSubjects = false,
-                            materialStatusById = statusMap,
+                            isLoading = false,
+                            spaceName = spaceName,
                             errorMessage = formatError(subjectsResult.error),
                         )
                     }
@@ -127,120 +84,63 @@ class StudentSubjectsViewModel(
         }
     }
 
-    fun onSelectSubject(subjectId: String) {
-        if (_uiState.value.selectedSubjectId == subjectId &&
-            _uiState.value.topicErrorMessage == null &&
-            _uiState.value.topics.isNotEmpty()
-        ) {
-            return
-        }
-        _uiState.update { it.copy(selectedSubjectId = subjectId) }
-        loadTopicsForSubject(subjectId)
-    }
+    /** Mengumpulkan kuis dari semua topik di ruang ini, lalu menandai yang sudah dikumpulkan. */
+    private fun loadQuizzes() {
+        quizJob?.cancel()
+        quizJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingQuizzes = true, quizzesError = null) }
 
-    private fun loadTopicsForSubject(subjectId: String) {
-        loadTopicsJob?.cancel()
-        loadContentJob?.cancel()
+            val attemptsResult = studentQuizRepository.getAttempts(enrollmentId)
+            val attempts = (attemptsResult as? AppResult.Success)?.value ?: emptyList()
+            var firstError: AppError? = (attemptsResult as? AppResult.Failure)?.error
 
-        loadTopicsJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoadingTopics = true,
-                    topics = emptyList(),
-                    selectedTopicId = null,
-                    materials = emptyList(),
-                    quizzes = emptyList(),
-                    topicErrorMessage = null,
-                )
-            }
-
-            when (val topicsResult = studentContentRepository.getTopics(subjectId)) {
-                is AppResult.Success -> {
-                    val topicsList = topicsResult.value
-                    val firstTopicId = topicsList.firstOrNull()?.id
-
-                    _uiState.update {
-                        it.copy(
-                            isLoadingTopics = false,
-                            topics = topicsList,
-                            selectedTopicId = firstTopicId,
-                        )
-                    }
-
-                    if (firstTopicId != null) {
-                        loadContentForTopic(firstTopicId)
-                    }
+            val items = mutableListOf<StudentRoomQuizItem>()
+            for (subject in _uiState.value.subjects) {
+                val topicsResult = studentContentRepository.getTopics(subject.id)
+                if (topicsResult is AppResult.Failure && firstError == null) {
+                    firstError = topicsResult.error
                 }
-                is AppResult.Failure -> {
-                    _uiState.update {
-                        it.copy(
-                            isLoadingTopics = false,
-                            topicErrorMessage = formatError(topicsResult.error),
+                val topics = (topicsResult as? AppResult.Success)?.value ?: emptyList()
+
+                for (topic in topics) {
+                    val quizzesResult = studentQuizRepository.getQuizzes(topic.id)
+                    if (quizzesResult is AppResult.Failure && firstError == null) {
+                        firstError = quizzesResult.error
+                    }
+                    val quizzes = (quizzesResult as? AppResult.Success)?.value ?: emptyList()
+
+                    for (quiz in quizzes) {
+                        val attempt = latestSubmittedAttempt(quiz.publishedVersionId, attempts)
+                        items += StudentRoomQuizItem(
+                            quizId = quiz.id,
+                            publishedVersionId = quiz.publishedVersionId,
+                            title = quiz.title,
+                            subjectTitle = subject.title,
+                            topicTitle = topic.title,
+                            isDone = attempt != null,
+                            scoreText = attempt?.let { formatScore(it.score, it.maxScore) },
                         )
                     }
                 }
             }
-        }
-    }
-
-    fun onSelectTopic(topicId: String) {
-        _uiState.update { it.copy(selectedTopicId = topicId) }
-        loadContentForTopic(topicId)
-    }
-
-    private fun loadContentForTopic(topicId: String) {
-        loadContentJob?.cancel()
-
-        loadContentJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isLoadingTopicContent = true,
-                    materials = emptyList(),
-                    quizzes = emptyList(),
-                    topicErrorMessage = null,
-                )
-            }
-
-            val materialsDeferred = async { studentContentRepository.getMaterials(topicId) }
-            val quizzesDeferred = async { studentQuizRepository.getQuizzes(topicId) }
-
-            val materialsResult = materialsDeferred.await()
-            val quizzesResult = quizzesDeferred.await()
-
-            val materials = if (materialsResult is AppResult.Success) materialsResult.value else emptyList()
-            val quizzes = if (quizzesResult is AppResult.Success) quizzesResult.value else emptyList()
-
-            val topicError = when {
-                materialsResult is AppResult.Failure -> formatError(materialsResult.error)
-                quizzesResult is AppResult.Failure -> formatError(quizzesResult.error)
-                else -> null
-            }
 
             _uiState.update {
                 it.copy(
-                    isLoadingTopicContent = false,
-                    materials = materials,
-                    quizzes = quizzes,
-                    topicErrorMessage = topicError,
+                    isLoadingQuizzes = false,
+                    quizItems = items,
+                    quizzesError = firstError?.let { err -> formatError(err) },
                 )
             }
         }
     }
 
-    fun onBack() {
-        viewModelScope.launch {
-            _effects.send(StudentSubjectsEffect.NavigateBack)
-        }
+    fun onSelectTab(tab: StudentRoomTab) {
+        _uiState.update { it.copy(selectedTab = tab) }
     }
 
-    fun onOpenMaterial(materialId: String) {
+    fun onOpenSubject(subjectId: String) {
         viewModelScope.launch {
-            _effects.send(
-                StudentSubjectsEffect.NavigateToMaterial(
-                    enrollmentId = enrollmentId,
-                    materialId = materialId,
-                )
-            )
+            _effects.send(StudentSubjectsEffect.NavigateToTopics(spaceId, subjectId, enrollmentId))
         }
     }
 
@@ -256,13 +156,14 @@ class StudentSubjectsViewModel(
         }
     }
 
-    fun onDismissError() {
-        _uiState.update {
-            it.copy(
-                errorMessage = null,
-                topicErrorMessage = null,
-            )
+    fun onBack() {
+        viewModelScope.launch {
+            _effects.send(StudentSubjectsEffect.NavigateBack)
         }
+    }
+
+    fun onDismissError() {
+        _uiState.update { it.copy(errorMessage = null, quizzesError = null) }
     }
 
     private fun formatError(error: AppError): String {
@@ -283,18 +184,18 @@ class StudentSubjectsViewModel(
     class Factory(
         private val spaceId: String,
         private val enrollmentId: String,
+        private val studentSpaceRepository: StudentSpaceRepository,
         private val studentContentRepository: StudentContentRepository,
         private val studentQuizRepository: StudentQuizRepository,
-        private val studentProgressRepository: StudentProgressRepository,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return StudentSubjectsViewModel(
                 spaceId = spaceId,
                 enrollmentId = enrollmentId,
+                studentSpaceRepository = studentSpaceRepository,
                 studentContentRepository = studentContentRepository,
                 studentQuizRepository = studentQuizRepository,
-                studentProgressRepository = studentProgressRepository,
             ) as T
         }
     }

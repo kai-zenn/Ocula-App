@@ -9,7 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun StudentSubjectsRoute(
     viewModel: StudentSubjectsViewModel,
     onNavigateBack: () -> Unit,
-    onNavigateToMaterial: (enrollmentId: String, materialId: String) -> Unit,
+    onNavigateToTopics: (spaceId: String, subjectId: String, enrollmentId: String) -> Unit,
     onNavigateToQuiz: (enrollmentId: String, quizId: String, publishedVersionId: String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -18,9 +18,10 @@ fun StudentSubjectsRoute(
         viewModel.effects.collect { effect ->
             when (effect) {
                 StudentSubjectsEffect.NavigateBack -> onNavigateBack()
-                is StudentSubjectsEffect.NavigateToMaterial -> onNavigateToMaterial(
+                is StudentSubjectsEffect.NavigateToTopics -> onNavigateToTopics(
+                    effect.spaceId,
+                    effect.subjectId,
                     effect.enrollmentId,
-                    effect.materialId,
                 )
                 is StudentSubjectsEffect.NavigateToQuiz -> onNavigateToQuiz(
                     effect.enrollmentId,
@@ -34,11 +35,9 @@ fun StudentSubjectsRoute(
     StudentSubjectsScreen(
         uiState = uiState,
         onBack = { viewModel.onBack() },
-        onRefresh = { viewModel.onRefresh() },
-        onSelectSubject = { subjectId -> viewModel.onSelectSubject(subjectId) },
-        onSelectTopic = { topicId -> viewModel.onSelectTopic(topicId) },
-        onOpenMaterial = { materialId -> viewModel.onOpenMaterial(materialId) },
+        onRetry = { viewModel.onRefresh() },
+        onSelectTab = { viewModel.onSelectTab(it) },
+        onOpenSubject = { viewModel.onOpenSubject(it) },
         onOpenQuiz = { quizId, publishedVersionId -> viewModel.onOpenQuiz(quizId, publishedVersionId) },
-        onDismissError = { viewModel.onDismissError() },
     )
 }

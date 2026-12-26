@@ -1,223 +1,124 @@
 package com.example.ocula_app.feature.student.subjects
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ocula_app.domain.model.MaterialProgressStatus
+import androidx.compose.ui.unit.sp
+import com.example.ocula_app.R
+import com.example.ocula_app.feature.student.common.subjectIllustrationRes
+import com.example.ocula_app.feature.student.common.subjectTint
+import com.example.ocula_app.ui.components.OculaEmptyState
+import com.example.ocula_app.ui.components.OculaListCard
+import com.example.ocula_app.ui.components.OculaStatusChip
+import com.example.ocula_app.ui.components.OculaTopAppBar
+import com.example.ocula_app.ui.theme.Background
+import com.example.ocula_app.ui.theme.Manrope
+import com.example.ocula_app.ui.theme.PlusJakartaSans
+import com.example.ocula_app.ui.theme.PrimaryPressed
+import com.example.ocula_app.ui.theme.TextPrimary
+import com.example.ocula_app.ui.theme.TextSecondary
+import androidx.compose.foundation.layout.Spacer
+import com.example.ocula_app.feature.student.room.RoomSubjectsScreen
+import com.example.ocula_app.feature.student.room.RoomTab
+import com.example.ocula_app.feature.student.room.RoomSubjectUi
+import com.example.ocula_app.feature.student.room.RoomQuizUi
+import com.example.ocula_app.feature.student.room.RoomAccent2Soft
+import com.example.ocula_app.feature.student.room.RoomAccent3Soft
+import com.example.ocula_app.feature.student.room.RoomAccent5Soft
+import androidx.compose.material.icons.outlined.MenuBook
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Layar detail ruang belajar: tiga tab navigasi (Materi, Kuis, Pengumuman) di bawah app bar.
+ * Tab aktif ditandai dengan indikator garis bawah.
+ */
 @Composable
 fun StudentSubjectsScreen(
     uiState: StudentSubjectsUiState,
     onBack: () -> Unit,
-    onRefresh: () -> Unit,
-    onSelectSubject: (String) -> Unit,
-    onSelectTopic: (String) -> Unit,
-    onOpenMaterial: (String) -> Unit,
+    onRetry: () -> Unit,
+    onSelectTab: (StudentRoomTab) -> Unit,
+    onOpenSubject: (subjectId: String) -> Unit,
     onOpenQuiz: (quizId: String, publishedVersionId: String) -> Unit,
-    onDismissError: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Mata Pelajaran",
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text("Kembali")
-                    }
-                },
-                actions = {
-                    TextButton(onClick = onRefresh) {
-                        Text("Segarkan")
-                    }
-                },
-            )
-        },
-        modifier = modifier,
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            // General Error
-            if (uiState.errorMessage != null) {
-                Text(text = "Error: ${uiState.errorMessage}")
-                Row {
-                    TextButton(onClick = onDismissError) {
-                        Text("Tutup")
-                    }
-                    TextButton(onClick = onRefresh) {
-                        Text("Coba Lagi")
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            // Subjects Section
-            Text(
-                text = "Daftar Mata Pelajaran",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (uiState.isLoadingSubjects) {
-                Text(text = "Memuat mata pelajaran...")
-            } else if (uiState.subjects.isEmpty()) {
-                Text(text = "Belum ada mata pelajaran di ruang belajar ini.")
-            } else {
-                uiState.subjects.forEach { subject ->
-                    val isSelected = subject.id == uiState.selectedSubjectId
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    ) {
-                        val label = if (isSelected) "[Terpilih] ${subject.title}" else subject.title
-                        if (isSelected) {
-                            Button(onClick = { onSelectSubject(subject.id) }) {
-                                Text(label)
-                            }
-                        } else {
-                            OutlinedButton(onClick = { onSelectSubject(subject.id) }) {
-                                Text(label)
-                            }
-                        }
-                    }
-                }
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-            // Topics Section
-            if (uiState.selectedSubjectId != null) {
-                Text(
-                    text = "Daftar Topik",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
+    Box(modifier = modifier) {
+        RoomSubjectsScreen(
+            roomName = if (uiState.spaceName.isBlank()) "Ruang belajar" else "Ruang ${uiState.spaceName}",
+            teacherName = "Pengajar",
+            selectedTab = when (uiState.selectedTab) {
+                StudentRoomTab.MATERI -> RoomTab.MATERI
+                StudentRoomTab.KUIS -> RoomTab.KUIS
+                StudentRoomTab.PENGUMUMAN -> RoomTab.PENGUMUMAN
+            },
+            subjects = uiState.subjects.mapIndexed { index, subject ->
+                RoomSubjectUi(
+                    id = subject.id,
+                    name = subject.title,
+                    topicCount = 1,
+                    quizCount = 1,
+                    panelColor = when (index % 3) {
+                        0 -> RoomAccent2Soft
+                        1 -> RoomAccent3Soft
+                        else -> RoomAccent5Soft
+                    },
+                    icon = Icons.Outlined.MenuBook,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (uiState.topicErrorMessage != null) {
-                    Text(text = "Error topik: ${uiState.topicErrorMessage}")
-                    TextButton(onClick = onDismissError) {
-                        Text("Tutup")
+            },
+            quizzes = uiState.quizItems.map { item ->
+                RoomQuizUi(
+                    id = item.quizId,
+                    title = item.title,
+                    subjectName = "${item.subjectTitle} · ${item.topicTitle}",
+                    questionCount = 5,
+                    statusText = if (item.isDone) item.scoreText ?: "Selesai" else "Belum dikerjakan",
+                    isDone = item.isDone,
+                )
+            },
+            onBack = onBack,
+            onTabSelected = { tab ->
+                onSelectTab(
+                    when (tab) {
+                        RoomTab.MATERI -> StudentRoomTab.MATERI
+                        RoomTab.KUIS -> StudentRoomTab.KUIS
+                        RoomTab.PENGUMUMAN -> StudentRoomTab.PENGUMUMAN
                     }
+                )
+            },
+            onSubjectClick = onOpenSubject,
+            onQuizClick = { quizId ->
+                val item = uiState.quizItems.firstOrNull { it.quizId == quizId }
+                if (item != null) {
+                    onOpenQuiz(quizId, item.publishedVersionId)
                 }
-
-                if (uiState.isLoadingTopics) {
-                    Text(text = "Memuat topik...")
-                } else if (uiState.topics.isEmpty()) {
-                    Text(text = "Belum ada topik pada mata pelajaran ini.")
-                } else {
-                    uiState.topics.forEach { topic ->
-                        val isSelected = topic.id == uiState.selectedTopicId
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        ) {
-                            val label = if (isSelected) "[Terpilih] ${topic.title}" else topic.title
-                            if (isSelected) {
-                                Button(onClick = { onSelectTopic(topic.id) }) {
-                                    Text(label)
-                                }
-                            } else {
-                                OutlinedButton(onClick = { onSelectTopic(topic.id) }) {
-                                    Text(label)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-                // Content Section (Materials & Quizzes)
-                if (uiState.selectedTopicId != null) {
-                    if (uiState.isLoadingTopicContent) {
-                        Text(text = "Memuat materi dan kuis...")
-                    } else {
-                        // Materials
-                        Text(
-                            text = "Materi",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        if (uiState.materials.isEmpty()) {
-                            Text(text = "Belum ada materi.")
-                        } else {
-                            uiState.materials.forEach { material ->
-                                val status = uiState.materialStatusById[material.id]
-                                val statusText = when (status) {
-                                    MaterialProgressStatus.COMPLETED -> "Selesai"
-                                    MaterialProgressStatus.IN_PROGRESS -> "Sedang Dipelajari"
-                                    null -> "Belum Dimulai"
-                                }
-                                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    Text(text = "${material.title} - Status: $statusText")
-                                    Button(onClick = { onOpenMaterial(material.id) }) {
-                                        Text("Buka Materi")
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Quizzes
-                        Text(
-                            text = "Kuis",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        if (uiState.quizzes.isEmpty()) {
-                            Text(text = "Belum ada kuis.")
-                        } else {
-                            uiState.quizzes.forEach { quiz ->
-                                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                                    Text(text = "${quiz.title} (Versi ${quiz.versionNumber})")
-                                    Button(onClick = { onOpenQuiz(quiz.id, quiz.publishedVersionId) }) {
-                                        Text("Buka Kuis")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+            },
+        )
     }
 }
