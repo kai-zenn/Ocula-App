@@ -65,6 +65,7 @@ internal fun RoomSubjectsScreen(
                     RoomEmptyState(
                         title = "Belum ada mata pelajaran",
                         body = "Pengajar akan menambahkan mata pelajaran di ruang ini.",
+                        illustration = R.drawable.empty_s2_materi,
                         modifier = Modifier.weight(1f),
                     )
                 } else {
@@ -87,6 +88,7 @@ internal fun RoomSubjectsScreen(
                     RoomEmptyState(
                         title = "Belum ada kuis",
                         body = "Kuis dari pengajar akan muncul di sini.",
+                        illustration = R.drawable.empty_s2_kuis,
                         modifier = Modifier.weight(1f),
                     )
                 } else {
@@ -108,6 +110,7 @@ internal fun RoomSubjectsScreen(
                 RoomEmptyState(
                     title = "Belum ada pengumuman",
                     body = "Pengumuman dari pengajar akan muncul di sini.",
+                    illustration = R.drawable.empty_s2_pengumuman,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -238,6 +241,38 @@ private fun RoomSubjectsScreenMateriPreview() {
                 illustrationRes = R.drawable.ill_mapel_matematika
             )
         ),
+        quizzes = emptyList(),
+        onBack = {},
+        onTabSelected = {},
+        onSubjectClick = {},
+        onQuizClick = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RoomSubjectsScreenMateriEmptyPreview() {
+    RoomSubjectsScreen(
+        roomName = "Matematika Kelas 10",
+        teacherName = "Bapak Budi",
+        selectedTab = RoomTab.MATERI,
+        subjects = emptyList(),
+        quizzes = emptyList(),
+        onBack = {},
+        onTabSelected = {},
+        onSubjectClick = {},
+        onQuizClick = {}
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RoomSubjectsScreenKuisEmptyPreview() {
+    RoomSubjectsScreen(
+        roomName = "Matematika Kelas 10",
+        teacherName = "Bapak Budi",
+        selectedTab = RoomTab.KUIS,
+        subjects = emptyList(),
         quizzes = emptyList(),
         onBack = {},
         onTabSelected = {},

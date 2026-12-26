@@ -202,7 +202,7 @@ private fun StudentEmptyRooms(onJoin: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Image(
-            painter = painterResource(R.drawable.ill_ruang_belajar),
+            painter = painterResource(R.drawable.empty_s1_ruang),
             contentDescription = null,
             modifier = Modifier.size(120.dp),
         )
@@ -216,7 +216,7 @@ private fun StudentEmptyRooms(onJoin: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = "Gabung ke ruang dengan kode dari pengajarmu.",
+                text = "Gabung ruang dengan kode dari pengajarmu.",
                 style = OculaBodyStudent,
                 textAlign = TextAlign.Center,
             )

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ocula_app.R
 import com.example.ocula_app.feature.student.room.RoomBodyStyle
 import com.example.ocula_app.feature.student.room.RoomCaptionStyle
 import com.example.ocula_app.feature.student.room.RoomEmptyState
@@ -96,6 +97,7 @@ fun StudentTopicsScreen(
                         RoomEmptyState(
                             title = "Belum ada topik",
                             body = "Topik akan muncul setelah pengajar menambahkannya.",
+                            illustration = R.drawable.empty_s3_topik,
                             modifier = Modifier.weight(1f),
                         )
                     }
