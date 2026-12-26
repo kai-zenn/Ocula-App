@@ -23,7 +23,7 @@ fun subjectTint(title: String): SubjectTint = when (title.trim().lowercase()) {
 fun subjectIllustrationRes(title: String): Int = when (title.trim().lowercase()) {
     "matematika" -> R.drawable.ill_mapel_matematika
     "bahasa indonesia" -> R.drawable.ill_mapel_bahasa_indonesia
-    "bahasa inggris" -> R.drawable.ill_mapel_bahasa_inggris
+    "bahasa inggris" -> R.drawable.ill_mapel_bahasa_inggris_baru
     "ipa" -> R.drawable.ill_mapel_ipa
     "ips" -> R.drawable.ill_mapel_ips
     "seni budaya" -> R.drawable.ill_mapel_seni_budaya

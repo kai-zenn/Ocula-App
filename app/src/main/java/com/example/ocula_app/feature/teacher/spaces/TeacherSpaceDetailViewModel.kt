@@ -6,30 +6,39 @@ import androidx.lifecycle.viewModelScope
 import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.core.common.AppResult
 import com.example.ocula_app.core.common.UiState
+import com.example.ocula_app.domain.model.ContentStatus
 import com.example.ocula_app.domain.model.LearningSpace
-import com.example.ocula_app.domain.model.SpaceStatus
+import com.example.ocula_app.domain.model.Subject
+import com.example.ocula_app.domain.repository.TeacherContentRepository
 import com.example.ocula_app.domain.repository.TeacherSpaceRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+data class SubjectSummary(
+    val subject: Subject,
+    val topicCount: Int,
+)
+
 class TeacherSpaceDetailViewModel(
     val spaceId: String,
     private val spaceRepository: TeacherSpaceRepository,
+    private val contentRepository: TeacherContentRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UiState<LearningSpace>>(UiState.Loading)
     val uiState: StateFlow<UiState<LearningSpace>> = _uiState.asStateFlow()
 
-    private val _actionError = MutableStateFlow<AppError?>(null)
-    val actionError: StateFlow<AppError?> = _actionError.asStateFlow()
-
-    private val _isUpdating = MutableStateFlow(false)
-    val isUpdating: StateFlow<Boolean> = _isUpdating.asStateFlow()
+    private val _subjects = MutableStateFlow<List<SubjectSummary>>(emptyList())
+    val subjects: StateFlow<List<SubjectSummary>> = _subjects.asStateFlow()
 
     init {
         loadSpace()
+        loadSubjects()
     }
 
     fun loadSpace() {
@@ -46,37 +55,36 @@ class TeacherSpaceDetailViewModel(
         }
     }
 
-    fun toggleArchiveStatus() {
-        val currentSpace = (uiState.value as? UiState.Content)?.value ?: return
-        val newStatus = if (currentSpace.status == SpaceStatus.ACTIVE) {
-            SpaceStatus.ARCHIVED
-        } else {
-            SpaceStatus.ACTIVE
-        }
-
+    fun loadSubjects() {
         viewModelScope.launch {
-            _isUpdating.value = true
-            _actionError.value = null
-
-            when (val result = spaceRepository.updateLearningSpace(id = spaceId, status = newStatus)) {
-                is AppResult.Success -> {
-                    _uiState.value = UiState.Content(result.value)
-                }
-                is AppResult.Failure -> {
-                    _actionError.value = result.error
-                }
+            val activeSubjects: List<Subject> = when (val result = contentRepository.getSubjects(spaceId)) {
+                is AppResult.Success -> result.value
+                    .filter { it.status == ContentStatus.ACTIVE }
+                    .sortedBy { it.position }
+                is AppResult.Failure -> emptyList()
             }
-            _isUpdating.value = false
+            _subjects.value = coroutineScope {
+                activeSubjects.map { subject ->
+                    async {
+                        val count = when (val topics = contentRepository.getTopics(subject.id)) {
+                            is AppResult.Success -> topics.value.count { it.status == ContentStatus.ACTIVE }
+                            is AppResult.Failure -> 0
+                        }
+                        SubjectSummary(subject = subject, topicCount = count)
+                    }
+                }.awaitAll()
+            }
         }
     }
 
     class Factory(
         private val spaceId: String,
-        private val repository: TeacherSpaceRepository,
+        private val spaceRepository: TeacherSpaceRepository,
+        private val contentRepository: TeacherContentRepository,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return TeacherSpaceDetailViewModel(spaceId, repository) as T
+            return TeacherSpaceDetailViewModel(spaceId, spaceRepository, contentRepository) as T
         }
     }
 }

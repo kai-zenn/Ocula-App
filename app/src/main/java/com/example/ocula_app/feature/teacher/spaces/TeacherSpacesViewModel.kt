@@ -3,21 +3,18 @@ package com.example.ocula_app.feature.teacher.spaces
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.core.common.AppResult
 import com.example.ocula_app.core.common.UiState
 import com.example.ocula_app.domain.model.LearningSpace
-import com.example.ocula_app.domain.model.SpaceStatus
 import com.example.ocula_app.domain.repository.TeacherSpaceRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-
-enum class SpaceFilter {
-    ALL,
-    ACTIVE,
-    ARCHIVED,
-}
 
 class TeacherSpacesViewModel(
     private val spaceRepository: TeacherSpaceRepository,
@@ -26,10 +23,15 @@ class TeacherSpacesViewModel(
     private val _uiState = MutableStateFlow<UiState<List<LearningSpace>>>(UiState.Loading)
     val uiState: StateFlow<UiState<List<LearningSpace>>> = _uiState.asStateFlow()
 
-    private val _filter = MutableStateFlow(SpaceFilter.ALL)
-    val filter: StateFlow<SpaceFilter> = _filter.asStateFlow()
+    // Jumlah pelajar aktif per ruang (enrollment yang belum berakhir), key = spaceId.
+    private val _studentCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val studentCounts: StateFlow<Map<String, Int>> = _studentCounts.asStateFlow()
 
-    private val _allSpaces = MutableStateFlow<List<LearningSpace>>(emptyList())
+    private val _isCreating = MutableStateFlow(false)
+    val isCreating: StateFlow<Boolean> = _isCreating.asStateFlow()
+
+    private val _createError = MutableStateFlow<AppError?>(null)
+    val createError: StateFlow<AppError?> = _createError.asStateFlow()
 
     init {
         loadSpaces()
@@ -40,8 +42,9 @@ class TeacherSpacesViewModel(
             _uiState.value = UiState.Loading
             when (val result = spaceRepository.getLearningSpaces()) {
                 is AppResult.Success -> {
-                    _allSpaces.value = result.value
-                    applyFilter()
+                    val spaces = result.value
+                    _uiState.value = if (spaces.isEmpty()) UiState.Empty else UiState.Content(spaces)
+                    loadStudentCounts(spaces)
                 }
                 is AppResult.Failure -> {
                     _uiState.value = UiState.Error(result.error)
@@ -50,23 +53,36 @@ class TeacherSpacesViewModel(
         }
     }
 
-    fun setFilter(filter: SpaceFilter) {
-        _filter.value = filter
-        applyFilter()
+    private suspend fun loadStudentCounts(spaces: List<LearningSpace>) {
+        val counts = coroutineScope {
+            spaces.map { space ->
+                async {
+                    val active = when (val result = spaceRepository.getStudents(space.id)) {
+                        is AppResult.Success -> result.value.count { it.enrollment.endedAt == null }
+                        is AppResult.Failure -> 0
+                    }
+                    space.id to active
+                }
+            }.awaitAll()
+        }
+        _studentCounts.value = counts.toMap()
     }
 
-    private fun applyFilter() {
-        val spaces = _allSpaces.value
-        val filtered = when (_filter.value) {
-            SpaceFilter.ALL -> spaces
-            SpaceFilter.ACTIVE -> spaces.filter { it.status == SpaceStatus.ACTIVE }
-            SpaceFilter.ARCHIVED -> spaces.filter { it.status == SpaceStatus.ARCHIVED }
-        }
-
-        _uiState.value = if (filtered.isEmpty()) {
-            UiState.Empty
-        } else {
-            UiState.Content(filtered)
+    fun createSpace(name: String, onCreated: () -> Unit) {
+        viewModelScope.launch {
+            _isCreating.value = true
+            _createError.value = null
+            when (val result = spaceRepository.createLearningSpace(name = name.trim(), description = null)) {
+                is AppResult.Success -> {
+                    _isCreating.value = false
+                    onCreated()
+                    loadSpaces()
+                }
+                is AppResult.Failure -> {
+                    _createError.value = result.error
+                    _isCreating.value = false
+                }
+            }
         }
     }
 
