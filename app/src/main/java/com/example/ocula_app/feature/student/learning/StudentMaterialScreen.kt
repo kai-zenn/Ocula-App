@@ -1,6 +1,7 @@
 package com.example.ocula_app.feature.student.learning
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,8 +32,8 @@ import com.example.ocula_app.data.remote.content.formatFileSize
 import com.example.ocula_app.domain.model.MaterialAttachment
 import com.example.ocula_app.domain.model.MaterialBlock
 import com.example.ocula_app.domain.model.MaterialProgressStatus
+import com.example.ocula_app.ui.components.OculaTopAppBar
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentMaterialScreen(
     uiState: StudentMaterialUiState,
@@ -43,189 +44,55 @@ fun StudentMaterialScreen(
     modifier: Modifier = Modifier,
     onDownloadAttachment: (MaterialAttachment) -> Unit = {},
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Materi",
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text("Kembali")
-                    }
-                },
-            )
-        },
-        modifier = modifier,
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            when {
-                uiState.isLoadingMaterial -> {
-                    Text(text = "Memuat materi...")
+    Box(modifier = modifier.fillMaxSize()) {
+        when {
+            uiState.isLoadingMaterial -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
                 }
+            }
 
-                uiState.errorMessage != null -> {
+            uiState.errorMessage != null && uiState.material == null -> {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     Text(text = "Error: ${uiState.errorMessage}")
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     Button(onClick = onRetry) {
                         Text("Coba Lagi")
                     }
                 }
+            }
 
-                uiState.material != null -> {
-                    val material = uiState.material
-
-                    // Title
-                    Text(
-                        text = material.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Progress status
-                    val statusLabel = when (uiState.progressStatus) {
-                        MaterialProgressStatus.COMPLETED -> "COMPLETED"
-                        MaterialProgressStatus.IN_PROGRESS -> "IN_PROGRESS"
-                        null -> "BELUM MULAI"
-                    }
-                    Text(
-                        text = "Status Progres: $statusLabel",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Description
-                    if (!material.description.isNullOrBlank()) {
-                        Text(
-                            text = material.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                    }
-
-                    // Content text blocks
-                    if (material.content.blocks.isEmpty() && material.description.isNullOrBlank()) {
-                        Text(text = "Tidak ada isi materi.")
-                    } else {
-                        material.content.blocks.forEach { block ->
-                            when (block) {
-                                is MaterialBlock.Text -> {
-                                    Text(
-                                        text = block.text,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        modifier = Modifier.padding(vertical = 4.dp),
-                                    )
-                                }
-                                is MaterialBlock.TextBlock -> {
-                                    Text(
-                                        text = block.text,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        modifier = Modifier.padding(vertical = 4.dp),
-                                    )
-                                }
-                                is MaterialBlock.Unsupported -> {
-                                    Text(
-                                        text = "[Tipe tidak didukung: ${block.rawType}]",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(vertical = 4.dp),
-                                    )
-                                }
-                                is MaterialBlock.UnsupportedBlock -> {
-                                    Text(
-                                        text = "[Tipe tidak didukung: ${block.rawType}]",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.padding(vertical = 4.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    // Attachments Section
-                    if (uiState.isLoadingAttachments || uiState.attachments.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(20.dp))
-                        HorizontalDivider()
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = "Lampiran Materi",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        if (uiState.isLoadingAttachments) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 8.dp))
-                                Text("Memuat lampiran...")
-                            }
-                        } else {
-                            uiState.attachments.forEach { attachment ->
-                                StudentAttachmentItemCard(
-                                    attachment = attachment,
-                                    isDownloading = uiState.downloadingAttachmentId == attachment.id,
-                                    onDownload = { onDownloadAttachment(attachment) },
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-                        }
-
-                        if (!uiState.attachmentError.isNullOrBlank()) {
-                            Text(
-                                text = uiState.attachmentError,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Update progress error message
-                    if (uiState.updateProgressError != null) {
-                        Text(
-                            text = "Gagal memperbarui progres: ${uiState.updateProgressError}",
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        TextButton(onClick = onDismissUpdateProgressError) {
-                            Text("Tutup")
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
-                    // Mark completed button
-                    val isCompleted = uiState.progressStatus == MaterialProgressStatus.COMPLETED
-                    val isButtonDisabled = uiState.isUpdatingProgress || isCompleted
-
-                    Button(
-                        onClick = onMarkCompleted,
-                        enabled = !isButtonDisabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (uiState.isUpdatingProgress) {
-                            Text("Memproses...")
-                        } else if (isCompleted) {
-                            Text("Selesai")
-                        } else {
-                            Text("Tandai Selesai")
-                        }
+            uiState.material != null -> {
+                val material = uiState.material
+                val blocks = mutableListOf<MateriBlock>()
+                if (!material.description.isNullOrBlank()) {
+                    blocks.add(MateriBlock.Paragraph(material.description))
+                }
+                material.content.blocks.forEach { domainBlock ->
+                    when (domainBlock) {
+                        is MaterialBlock.Text -> blocks.add(MateriBlock.Paragraph(domainBlock.text))
+                        is MaterialBlock.TextBlock -> blocks.add(MateriBlock.Paragraph(domainBlock.text))
+                        is MaterialBlock.Unsupported -> {}
+                        is MaterialBlock.UnsupportedBlock -> {}
                     }
                 }
+                val firstAttachment = uiState.attachments.firstOrNull()
+
+                MateriDetailScreen(
+                    title = material.title,
+                    blocks = blocks,
+                    attachmentName = firstAttachment?.fileName,
+                    attachmentInfo = firstAttachment?.let { formatFileSize(it.sizeBytes) },
+                    onBack = onBack,
+                    onDownloadAttachment = {
+                        firstAttachment?.let { onDownloadAttachment(it) }
+                    },
+                    onFinishReading = onMarkCompleted,
+                )
             }
         }
     }
