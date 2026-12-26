@@ -1,37 +1,62 @@
 package com.example.ocula_app.feature.auth
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ocula_app.R
+import com.example.ocula_app.ui.components.AppButton
+import com.example.ocula_app.ui.components.OculaHeaderBackButton
+import com.example.ocula_app.ui.components.OculaPinKeypad
+import com.example.ocula_app.ui.components.OculaTextField
+import com.example.ocula_app.ui.components.OculaTextureSheetScreen
+import com.example.ocula_app.ui.theme.Error
+import com.example.ocula_app.ui.theme.OculaBodyStudent
+import com.example.ocula_app.ui.theme.OculaButtonStudent
+import com.example.ocula_app.ui.theme.OculaCaption
+import com.example.ocula_app.ui.theme.OculaLabelStudent
+import com.example.ocula_app.ui.theme.OculaTitle
+import com.example.ocula_app.ui.theme.Outline
+import com.example.ocula_app.ui.theme.Primary
+import com.example.ocula_app.ui.theme.PrimaryPressed
+import com.example.ocula_app.ui.theme.Surface
+import com.example.ocula_app.ui.theme.TextPrimary
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Panjang PIN siswa untuk autentikasi. */
+private const val PIN_LENGTH = 4
+
+/**
+ * Layar masuk pelajar: mengumpulkan ID pelajar dan PIN 4 digit dengan keypad numerik besar.
+ * Tombol masuk akan aktif setelah 4 digit PIN dimasukkan.
+ */
 @Composable
 fun StudentLoginScreen(
     viewModel: StudentLoginViewModel,
@@ -44,111 +69,127 @@ fun StudentLoginScreen(
     val pin by viewModel.pin.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    var localError by remember { mutableStateOf<String?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Masuk Siswa",
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    TextButton(
-                        onClick = { if (!isLoading) onNavigateBack() },
-                        enabled = !isLoading,
-                    ) {
-                        Text("Kembali")
-                    }
-                },
-                actions = {
-                    TextButton(
-                        onClick = onUseTouch,
-                        enabled = !isLoading,
-                    ) {
-                        Text("Mode sentuh")
-                    }
-                },
-            )
-        },
+    val shownError = localError ?: error?.let { formatAuthError(it) }
+
+    OculaTextureSheetScreen(
+        title = "Masuk",
         modifier = modifier,
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            OutlinedTextField(
+        headerHeight = 200.dp,
+        headerBottomPadding = 48.dp,
+        headerTopContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OculaHeaderBackButton(
+                    onClick = { if (!isLoading) onNavigateBack() },
+                    buttonSize = 56.dp,
+                    modifier = Modifier.offset(x = (-16).dp),
+                )
+                Image(
+                    painter = painterResource(R.drawable.logo_ocula_lockup_white),
+                    contentDescription = "Ocula",
+                    modifier = Modifier.height(40.dp),
+                )
+            }
+        },
+    ) {
+        Text(text = "Masuk sebagai pelajar", style = OculaTitle)
+
+        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            OculaTextField(
                 value = studentCode,
-                onValueChange = { viewModel.onStudentCodeChanged(it) },
-                label = { Text("Kode Siswa") },
+                onValueChange = {
+                    viewModel.onStudentCodeChanged(it)
+                    localError = null
+                },
+                label = "ID pelajar",
+                placeholder = "Masukkan ID pelajar",
                 enabled = !isLoading,
-                supportingText = { Text("Contoh: SISWA123 (huruf besar)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                labelStyle = OculaLabelStudent,
+                textStyle = OculaBodyStudent.copy(color = TextPrimary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )
 
-            OutlinedTextField(
-                value = pin,
-                onValueChange = { viewModel.onPinChanged(it) },
-                label = { Text("PIN") },
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(text = "PIN", style = OculaLabelStudent)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription =
+                                "${pin.length.coerceAtMost(PIN_LENGTH)} dari $PIN_LENGTH digit PIN dimasukkan"
+                        },
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                ) {
+                    repeat(PIN_LENGTH) { index ->
+                        PinDot(filled = index < pin.length)
+                    }
+                }
+            }
+
+            OculaPinKeypad(
+                onDigitClick = { digit ->
+                    localError = null
+                    if (!isLoading && pin.length < PIN_LENGTH) {
+                        viewModel.appendPinDigit(digit)
+                    }
+                },
+                onBackspaceClick = {
+                    localError = null
+                    viewModel.backspacePin()
+                },
                 enabled = !isLoading,
-                visualTransformation = PasswordVisualTransformation(),
-                readOnly = true, // Menggunakan keypad besar di bawah untuk aksesibilitas
-                singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
 
-            if (error != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            shownError?.let { message ->
                 Text(
-                    text = formatAuthError(error!!),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = message,
+                    style = OculaCaption.copy(color = Error),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
-            // Keypad numerik besar ramah aksesibilitas
-            AccessibleNumericKeypad(
-                onDigitClick = { viewModel.appendPinDigit(it) },
-                onBackspaceClick = { viewModel.backspacePin() },
-                onClearClick = { viewModel.clearPin() },
-                enabled = !isLoading,
+            AppButton(
+                text = "Masuk",
+                onClick = {
+                    if (studentCode.isBlank()) {
+                        localError = "Masukkan ID pelajar terlebih dahulu."
+                    } else {
+                        viewModel.login()
+                    }
+                },
+                enabled = !isLoading && pin.length == PIN_LENGTH,
+                isLoading = isLoading,
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                onClick = { viewModel.login() },
-                enabled = !isLoading && studentCode.isNotBlank() && pin.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp), // Target tombol besar
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                }
-                Text("Masuk", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
 
             TextButton(
                 onClick = onNavigateToRegister,
                 enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .defaultMinSize(minHeight = 48.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = PrimaryPressed),
             ) {
-                Text("Belum punya akun? Daftar Akun Siswa")
+                Text(
+                    text = "Belum punya akun? Daftar",
+                    style = OculaButtonStudent.copy(color = PrimaryPressed),
+                )
             }
         }
     }
+}
+
+@Composable
+private fun PinDot(filled: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(16.dp)
+            .clip(CircleShape)
+            .background(if (filled) Primary else Surface)
+            .border(1.dp, if (filled) Primary else Outline, CircleShape),
+    )
 }

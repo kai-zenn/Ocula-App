@@ -1,36 +1,43 @@
 package com.example.ocula_app.feature.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.ocula_app.R
+import com.example.ocula_app.ui.components.AppButton
+import com.example.ocula_app.ui.components.AppButtonVariant
+import com.example.ocula_app.ui.components.OculaHeaderBackButton
+import com.example.ocula_app.ui.components.OculaPasswordToggle
+import com.example.ocula_app.ui.components.OculaTextField
+import com.example.ocula_app.ui.components.OculaTextureSheetScreen
+import com.example.ocula_app.ui.theme.Error
+import com.example.ocula_app.ui.theme.OculaCaption
+import com.example.ocula_app.ui.theme.OculaTitle
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Layar masuk pengajar: header bertekstur, kolom input email dan kata sandi,
+ * pesan galat autentikasi, serta tombol menuju pendaftaran akun baru.
+ */
 @Composable
 fun TeacherLoginScreen(
     viewModel: TeacherLoginViewModel,
@@ -42,92 +49,90 @@ fun TeacherLoginScreen(
     val password by viewModel.password.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Masuk Guru",
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    TextButton(
-                        onClick = { if (!isLoading) onNavigateBack() },
-                        enabled = !isLoading,
-                    ) {
-                        Text("Kembali")
-                    }
-                },
-            )
-        },
+    OculaTextureSheetScreen(
+        title = "Masuk",
         modifier = modifier,
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            OutlinedTextField(
+        headerHeight = 200.dp,
+        headerBottomPadding = 48.dp,
+        headerTopContent = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                OculaHeaderBackButton(
+                    onClick = { if (!isLoading) onNavigateBack() },
+                    modifier = Modifier.offset(x = (-12).dp),
+                )
+                Image(
+                    painter = painterResource(R.drawable.logo_ocula_mark_white),
+                    contentDescription = "Ocula",
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+        },
+    ) {
+        Text(text = "Masuk sebagai pengajar", style = OculaTitle)
+
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            OculaTextField(
                 value = email,
                 onValueChange = { viewModel.onEmailChanged(it) },
-                label = { Text("Email") },
+                label = "Email",
+                placeholder = "Masukkan email",
                 enabled = !isLoading,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email,
+                    imeAction = ImeAction.Next,
+                ),
             )
 
-            OutlinedTextField(
+            OculaTextField(
                 value = password,
                 onValueChange = { viewModel.onPasswordChanged(it) },
-                label = { Text("Password") },
+                label = "Kata sandi",
+                placeholder = "Masukkan kata sandi",
                 enabled = !isLoading,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                visualTransformation = if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+                trailingContent = {
+                    OculaPasswordToggle(
+                        visible = passwordVisible,
+                        onToggle = { passwordVisible = !passwordVisible },
+                    )
+                },
             )
 
-            if (error != null) {
+            error?.let { appError ->
                 Text(
-                    text = formatAuthError(error!!),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = formatAuthError(appError),
+                    style = OculaCaption.copy(color = Error),
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
+            AppButton(
+                text = "Masuk",
                 onClick = { viewModel.login() },
                 enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                }
-                Text("Masuk")
-            }
-
-            TextButton(
-                onClick = onNavigateToRegister,
-                enabled = !isLoading,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Belum punya akun? Daftar Akun Guru")
-            }
+                isLoading = isLoading,
+            )
         }
+
+        AppButton(
+            text = "Buat akun baru",
+            onClick = onNavigateToRegister,
+            variant = AppButtonVariant.SecondaryPrimary,
+            enabled = !isLoading,
+            minHeight = 48.dp,
+        )
     }
 }
