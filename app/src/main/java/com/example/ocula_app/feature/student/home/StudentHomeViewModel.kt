@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.core.common.AppResult
 import com.example.ocula_app.domain.model.StudentEnrollmentStatus
-import com.example.ocula_app.domain.model.StudentLearningSpace
 import com.example.ocula_app.domain.repository.StudentSpaceRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -41,19 +40,17 @@ class StudentHomeViewModel(
             val enrollmentsResult = studentSpaceRepository.getEnrollments()
 
             if (spacesResult is AppResult.Success && enrollmentsResult is AppResult.Success) {
-                val spacesMap = spacesResult.value.associateBy { idProvider(it) }
-                val activeEnrollments = enrollmentsResult.value.filter { it.status == StudentEnrollmentStatus.ACTIVE }
-                val pairedItems = activeEnrollments.mapNotNull { enrollment ->
-                    val space = spacesMap[enrollment.learningSpaceId]
-                    if (space != null) {
-                        StudentSpaceItem(space = space, enrollment = enrollment)
-                    } else {
-                        null
+                val spacesById = spacesResult.value.associateBy { it.id }
+                val items = enrollmentsResult.value
+                    .filter { it.status == StudentEnrollmentStatus.ACTIVE }
+                    .mapNotNull { enrollment ->
+                        spacesById[enrollment.learningSpaceId]?.let { space ->
+                            StudentSpaceItem(space = space, enrollment = enrollment)
+                        }
                     }
-                }
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    spacesWithEnrollment = pairedItems,
+                    spacesWithEnrollment = items,
                     errorMessage = null,
                 )
             } else {
@@ -70,8 +67,6 @@ class StudentHomeViewModel(
         }
     }
 
-    private fun idProvider(space: StudentLearningSpace): String = space.id
-
     fun onJoinCodeChanged(code: String) {
         _uiState.value = _uiState.value.copy(
             joinCodeInput = code,
@@ -80,12 +75,11 @@ class StudentHomeViewModel(
     }
 
     fun onJoinSubmit() {
-        val rawCode = _uiState.value.joinCodeInput
-        val trimmedCode = rawCode.trim().uppercase()
+        val trimmedCode = _uiState.value.joinCodeInput.trim().uppercase()
 
-        if (trimmedCode.length != 6) {
+        if (trimmedCode.length < 4) {
             _uiState.value = _uiState.value.copy(
-                joinError = "Kode ruang harus terdiri dari 6 karakter",
+                joinError = "Kode ruang tidak ditemukan. Periksa lagi.",
             )
             return
         }
@@ -99,19 +93,21 @@ class StudentHomeViewModel(
                         isJoining = false,
                         joinError = null,
                     )
+                    _effects.send(StudentHomeEffect.JoinSucceeded)
                     _effects.send(StudentHomeEffect.ShowMessage("Berhasil bergabung ke ruang belajar"))
                     loadSpaces()
                 }
                 is AppResult.Failure -> {
                     _uiState.value = _uiState.value.copy(
                         isJoining = false,
-                        joinError = formatError(result.error),
+                        joinError = joinErrorMessage(result.error),
                     )
                 }
             }
         }
     }
 
+    /** Dipertahankan di ViewModel untuk mendukung fitur keluar dari ruang belajar. */
     fun onLeaveSpace(enrollmentId: String) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(leavingEnrollmentId = enrollmentId, errorMessage = null)
@@ -144,6 +140,17 @@ class StudentHomeViewModel(
         )
     }
 
+    private fun joinErrorMessage(error: AppError): String {
+        return when (error) {
+            is AppError.Api -> when (error.httpStatus) {
+                404 -> "Kode gabung tidak dikenali. Periksa lagi kode dari pengajarmu."
+                409 -> "Kamu sudah bergabung di ruang ini."
+                else -> formatError(error)
+            }
+            else -> formatError(error)
+        }
+    }
+
     private fun formatError(error: AppError): String {
         return when (error) {
             AppError.Network -> "Gagal terhubung ke jaringan. Periksa koneksi internet Anda."
@@ -151,8 +158,7 @@ class StudentHomeViewModel(
             is AppError.Api -> {
                 when (error.httpStatus) {
                     400 -> error.message.ifBlank { "Permintaan tidak valid (400)." }
-                    404 -> error.message.ifBlank { "Ruang belajar atau kode tidak ditemukan (404)." }
-                    409 -> error.message.ifBlank { "Konflik: Anda sudah bergabung dengan ruang belajar ini (409)." }
+                    404 -> error.message.ifBlank { "Data tidak ditemukan (404)." }
                     else -> error.message.ifBlank { "Terjadi kesalahan pada server (${error.httpStatus})." }
                 }
             }

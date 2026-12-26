@@ -1,229 +1,224 @@
 package com.example.ocula_app.feature.student.home
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.GroupAdd
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ocula_app.R
+import com.example.ocula_app.ui.components.AppButton
+import com.example.ocula_app.ui.components.OculaEmptyState
+import com.example.ocula_app.ui.components.OculaTextureSheetScreen
+import com.example.ocula_app.ui.components.StudentBottomBar
+import com.example.ocula_app.feature.student.room.RoomJoinSheetContent
+import com.example.ocula_app.ui.components.StudentRootTab
+import com.example.ocula_app.ui.theme.Background
+import com.example.ocula_app.ui.theme.Error
+import com.example.ocula_app.ui.theme.Manrope
+import com.example.ocula_app.ui.theme.OculaBody
+import com.example.ocula_app.ui.theme.OculaBodyStudent
+import com.example.ocula_app.ui.theme.OculaStudentDisplay
+import com.example.ocula_app.ui.theme.OculaStudentSection
+import com.example.ocula_app.ui.theme.PlusJakartaSans
+import com.example.ocula_app.ui.theme.Primary
+import com.example.ocula_app.ui.theme.Surface
+import com.example.ocula_app.ui.theme.TextPrimary
+import com.example.ocula_app.ui.theme.TextSecondary
+import androidx.compose.ui.graphics.Color
 
+/**
+ * Layar beranda ruang saya: header bertekstur dengan logo dan judul, daftar ruang sebagai kartu,
+ * tombol Gabung ruang, dan tampilan state kosong saat belum ada ruang terdaftar.
+ * Formulir gabung ruang dibuka sebagai bottom sheet di atas layar ini.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentHomeScreen(
     uiState: StudentHomeUiState,
+    showJoinSheet: Boolean,
     onRefresh: () -> Unit,
+    onOpenJoinSheet: () -> Unit,
+    onDismissJoinSheet: () -> Unit,
     onJoinCodeChanged: (String) -> Unit,
     onJoinSubmit: () -> Unit,
-    onLeaveSpace: (String) -> Unit,
-    onOpenSpace: (String, String) -> Unit,
+    onOpenSpace: (spaceId: String, enrollmentId: String) -> Unit,
     onDismissError: () -> Unit,
+    onNavigateToProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val error = uiState.errorMessage
+    val hasSpaces = uiState.spacesWithEnrollment.isNotEmpty()
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Beranda Siswa",
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                actions = {
-                    TextButton(onClick = onRefresh, enabled = !uiState.isLoading) {
-                        Text("Muat Ulang")
-                    }
-                }
+        modifier = modifier,
+        containerColor = Background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            StudentBottomBar(
+                selected = StudentRootTab.RUANG,
+                onRuangClick = {},
+                onProfilClick = onNavigateToProfile,
             )
         },
-        modifier = modifier,
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        OculaTextureSheetScreen(
+            // Nama pelajar belum tersedia di UiState, jadi judul memakai teks tetap.
+            title = "Ruang saya",
+            modifier = Modifier.padding(innerPadding),
+            headerHeight = 200.dp,
+            headerBottomPadding = 24.dp,
+            headerTopContent = {
+                Image(
+                    painter = painterResource(R.drawable.logo_ocula_lockup_white),
+                    contentDescription = "Ocula",
+                    modifier = Modifier.height(48.dp),
+                )
+            },
+            titleStyle = OculaStudentDisplay,
+            applyNavigationInset = false,
         ) {
-            // Error banner
-            if (uiState.errorMessage != null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+            if (error != null && hasSpaces) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = uiState.errorMessage,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = onDismissError) {
-                            Text("Tutup", color = MaterialTheme.colorScheme.onErrorContainer)
-                        }
-                    }
-                }
-            }
-
-            // Form Gabung Ruang Belajar (Kode 6 karakter)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Gabung Ruang Belajar",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        text = error,
+                        modifier = Modifier.weight(1f),
+                        style = OculaBody.copy(fontSize = 14.sp, lineHeight = 20.sp, color = Error),
                     )
-
-                    OutlinedTextField(
-                        value = uiState.joinCodeInput,
-                        onValueChange = onJoinCodeChanged,
-                        label = { Text("Kode Ruang (6 Karakter)") },
-                        enabled = !uiState.isJoining,
-                        singleLine = true,
-                        isError = uiState.joinError != null,
-                        supportingText = {
-                            if (uiState.joinError != null) {
-                                Text(uiState.joinError, color = MaterialTheme.colorScheme.error)
-                            } else {
-                                Text("Masukkan kode 6 digit/huruf dari guru")
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Button(
-                        onClick = onJoinSubmit,
-                        enabled = !uiState.isJoining && uiState.joinCodeInput.isNotBlank(),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        if (uiState.isJoining) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Text("Gabung")
+                    TextButton(onClick = onDismissError) {
+                        Text("Tutup")
                     }
                 }
             }
 
-            // Daftar Kelas / Ruang Belajar yang Diikuti
-            Text(
-                text = "Ruang Belajar Saya",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                when {
-                    uiState.isLoading && uiState.spacesWithEnrollment.isEmpty() -> {
-                        CircularProgressIndicator(
-                            modifier = Modifier.align(Alignment.Center),
-                        )
+            when {
+                uiState.isLoading && !hasSpaces -> {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = Primary)
                     }
-                    uiState.spacesWithEnrollment.isEmpty() -> {
-                        Column(
-                            modifier = Modifier.align(Alignment.Center),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Text(
-                                text = "Belum ada ruang belajar aktif yang diikuti.",
-                                style = MaterialTheme.typography.bodyMedium,
+                }
+
+                !hasSpaces && error != null -> {
+                    OculaEmptyState(
+                        illustration = R.drawable.ill_ruang_belajar,
+                        title = "Ruang belum bisa dimuat",
+                        body = error,
+                        actionLabel = "Coba lagi",
+                        onAction = onRefresh,
+                    )
+                }
+
+                !hasSpaces -> {
+                    StudentEmptyRooms(onJoin = onOpenJoinSheet)
+                }
+
+                else -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        uiState.spacesWithEnrollment.forEach { item ->
+                            StudentRoomCard(
+                                name = item.spaceName,
+                                subtitle = item.spaceDescription,
+                                onClick = { onOpenSpace(item.spaceId, item.enrollmentId) },
                             )
-                            TextButton(onClick = onRefresh) {
-                                Text("Coba Muat Ulang")
-                            }
                         }
                     }
-                    else -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            items(uiState.spacesWithEnrollment, key = { it.enrollmentId }) { item ->
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Text(
-                                            text = item.spaceName,
-                                            style = MaterialTheme.typography.titleLarge,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                        if (!item.spaceDescription.isNullOrBlank()) {
-                                            Text(
-                                                text = item.spaceDescription!!,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                            )
-                                        }
-                                        Text(
-                                            text = "Status: Aktif",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                        )
-
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        ) {
-                                            Button(
-                                                onClick = { onOpenSpace(item.spaceId, item.enrollmentId) },
-                                                modifier = Modifier.weight(1f),
-                                            ) {
-                                                Text("Buka")
-                                            }
-
-                                            OutlinedButton(
-                                                onClick = { onLeaveSpace(item.enrollmentId) },
-                                                enabled = uiState.leavingEnrollmentId != item.enrollmentId,
-                                                modifier = Modifier.weight(1f),
-                                            ) {
-                                                if (uiState.leavingEnrollmentId == item.enrollmentId) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(16.dp),
-                                                        strokeWidth = 2.dp,
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                }
-                                                Text("Keluar")
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    AppButton(
+                        text = "Gabung ruang",
+                        onClick = onOpenJoinSheet,
+                        leadingIcon = Icons.Rounded.GroupAdd,
+                        minHeight = 56.dp,
+                    )
                 }
             }
         }
+    }
+
+    if (showJoinSheet) {
+        ModalBottomSheet(
+            onDismissRequest = onDismissJoinSheet,
+            containerColor = Color.White,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        ) {
+            RoomJoinSheetContent(
+                code = uiState.joinCodeInput,
+                errorMessage = uiState.joinError,
+                onCodeChange = onJoinCodeChanged,
+                onJoin = onJoinSubmit,
+                onClose = onDismissJoinSheet,
+            )
+        }
+    }
+}
+
+/** Tampilan state kosong untuk beranda: ilustrasi 120dp, judul, penjelasan, dan tombol Gabung ruang. */
+@Composable
+private fun StudentEmptyRooms(onJoin: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ill_ruang_belajar),
+            contentDescription = null,
+            modifier = Modifier.size(120.dp),
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "Belum ada ruang",
+                style = OculaStudentSection,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = "Gabung ke ruang dengan kode dari pengajarmu.",
+                style = OculaBodyStudent,
+                textAlign = TextAlign.Center,
+            )
+        }
+        AppButton(
+            text = "Gabung ruang",
+            onClick = onJoin,
+            minHeight = 56.dp,
+        )
     }
 }

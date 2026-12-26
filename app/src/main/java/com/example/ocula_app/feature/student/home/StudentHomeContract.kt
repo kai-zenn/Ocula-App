@@ -11,7 +11,6 @@ data class StudentSpaceItem(
     val spaceName: String get() = space.name
     val spaceDescription: String? get() = space.description
     val enrollmentId: String get() = enrollment.id
-    val joinedAt: String get() = enrollment.joinedAt
 }
 
 data class StudentHomeUiState(
@@ -25,6 +24,12 @@ data class StudentHomeUiState(
 )
 
 sealed interface StudentHomeEffect {
-    data class NavigateToSubjects(val spaceId: String, val enrollmentId: String) : StudentHomeEffect
+    data class NavigateToSubjects(
+        val spaceId: String,
+        val enrollmentId: String,
+    ) : StudentHomeEffect
+
     data class ShowMessage(val message: String) : StudentHomeEffect
+
+    data object JoinSucceeded : StudentHomeEffect
 }
