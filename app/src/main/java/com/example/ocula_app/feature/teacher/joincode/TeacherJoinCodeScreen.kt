@@ -1,357 +1,186 @@
 package com.example.ocula_app.feature.teacher.joincode
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ocula_app.core.common.AppError
-import com.example.ocula_app.core.common.UiState
-import com.example.ocula_app.domain.model.JoinCode
+import com.example.ocula_app.ui.components.OculaOutlinedButton
+import com.example.ocula_app.ui.components.OculaPrimaryButton
+import com.example.ocula_app.ui.components.OculaSolidSheetScreen
+import com.example.ocula_app.ui.theme.Error
+import com.example.ocula_app.ui.theme.Lexend
+import com.example.ocula_app.ui.theme.OculaBody
+import com.example.ocula_app.ui.theme.OculaCaption
+import com.example.ocula_app.ui.theme.OculaTheme
+import com.example.ocula_app.ui.theme.Outline
+import com.example.ocula_app.ui.theme.PrimaryPressed
+import com.example.ocula_app.ui.theme.Surface as SurfaceColor
+import com.example.ocula_app.ui.theme.TextPrimary
+import com.example.ocula_app.ui.theme.TextSecondary
+import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
+// Layar T4 Kode gabung, mengikuti HTML Stitch code_206d04.html dan screenshot.
+// Kode hanya dikembalikan API saat dibuat, jadi layar ini menampilkan kode dari sesi ini.
+
+private val CodeStyle = TextStyle(
+    fontFamily = Lexend,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 32.sp,
+    lineHeight = 40.sp,
+    letterSpacing = 4.sp,
+    color = TextPrimary,
+)
+
 @Composable
 fun TeacherJoinCodeScreen(
     viewModel: TeacherJoinCodeViewModel,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val showOnceCode by viewModel.showOnceCode.collectAsStateWithLifecycle()
+    val currentCode by viewModel.currentCode.collectAsStateWithLifecycle()
     val isCreating by viewModel.isCreating.collectAsStateWithLifecycle()
     val createError by viewModel.createError.collectAsStateWithLifecycle()
-    val revokingCodeId by viewModel.revokingCodeId.collectAsStateWithLifecycle()
+    val clipboard = LocalClipboardManager.current
+    var showCopied by remember { mutableStateOf(false) }
 
-    var showCreateDialog by remember { mutableStateOf(false) }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Kode Undangan",
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    TextButton(onClick = onNavigateBack) {
-                        Text("Kembali")
-                    }
-                },
-            )
-        },
-        modifier = modifier,
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-        ) {
-            Button(
-                onClick = { showCreateDialog = true },
-                enabled = !isCreating,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            ) {
-                if (isCreating) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-                }
-                Text("Buat Kode Undangan Baru")
-            }
-
-            if (createError != null) {
-                Text(
-                    text = formatErrorMessage(createError!!),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
-
-            when (val state = uiState) {
-                is UiState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                }
-                is UiState.Empty -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "Belum ada kode undangan.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
-                is UiState.Error -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = formatErrorMessage(state.error),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            OutlinedButton(onClick = { viewModel.loadJoinCodes() }) {
-                                Text("Coba Lagi")
-                            }
-                        }
-                    }
-                }
-                is UiState.Content -> {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize().padding(bottom = 16.dp),
-                    ) {
-                        items(state.value, key = { it.id }) { item ->
-                            JoinCodeCard(
-                                joinCode = item,
-                                isRevoking = revokingCodeId == item.id,
-                                onRevoke = { viewModel.revokeJoinCode(item.id) },
-                            )
-                        }
-                    }
-                }
-            }
+    LaunchedEffect(showCopied) {
+        if (showCopied) {
+            delay(2500)
+            showCopied = false
         }
     }
 
-    // Create Options Dialog
-    if (showCreateDialog) {
-        CreateJoinCodeDialog(
-            onDismiss = { showCreateDialog = false },
-            onCreate = { maxUses ->
-                showCreateDialog = false
-                viewModel.createJoinCode(maxUses = maxUses)
-            },
-        )
-    }
-
-    // Show-Once Dialog when new join code is generated
-    if (showOnceCode != null) {
-        ShowOnceCodeDialog(
-            code = showOnceCode!!,
-            onDismiss = { viewModel.dismissShowOnceCode() },
-        )
-    }
-}
-
-@Composable
-private fun CreateJoinCodeDialog(
-    onDismiss: () -> Unit,
-    onCreate: (maxUses: Int?) -> Unit,
-) {
-    var maxUsesText by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Buat Kode Undangan") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Masukkan batas pemakaian opsional:")
-                OutlinedTextField(
-                    value = maxUsesText,
-                    onValueChange = { maxUsesText = it.filter { char -> char.isDigit() } },
-                    label = { Text("Batas Maksimal Penggunaan") },
-                    placeholder = { Text("Kosongkan untuk tanpa batas") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+    JoinCodeContent(
+        code = currentCode,
+        isCreating = isCreating,
+        createError = createError?.let(::formatErrorMessage),
+        showCopied = showCopied,
+        onBack = onNavigateBack,
+        onCopy = {
+            currentCode?.let {
+                clipboard.setText(AnnotatedString(it))
+                showCopied = true
             }
         },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val maxUses = maxUsesText.toIntOrNull()
-                    onCreate(maxUses)
-                },
-            ) {
-                Text("Buat Kode")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Batal")
-            }
-        },
+        onRegenerate = viewModel::regenerateCode,
+        modifier = modifier,
     )
 }
 
 @Composable
-private fun ShowOnceCodeDialog(
-    code: String,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Kode Undangan Berhasil Dibuat") },
-        text = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "Catat atau berikan kode ini kepada siswa sekarang. Kode ini HANYA DITAMPILKAN SEKALI:",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = MaterialTheme.shapes.medium,
-                        )
-                        .padding(16.dp),
-                ) {
-                    Text(
-                        text = code,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 4.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = onDismiss) {
-                Text("Saya Sudah Catat Kode Ini")
-            }
-        },
-    )
-}
-
-@Composable
-private fun JoinCodeCard(
-    joinCode: JoinCode,
-    isRevoking: Boolean,
-    onRevoke: () -> Unit,
+private fun JoinCodeContent(
+    code: String?,
+    isCreating: Boolean,
+    createError: String?,
+    showCopied: Boolean,
+    onBack: () -> Unit,
+    onCopy: () -> Unit,
+    onRegenerate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isRevoked = joinCode.revokedAt != null
-
-    Card(
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isRevoked) {
-                MaterialTheme.colorScheme.surfaceVariant
-            } else {
-                MaterialTheme.colorScheme.surface
-            },
-        ),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+    Box(modifier = modifier) {
+        OculaSolidSheetScreen(
+            title = "Kode gabung",
+            onBack = onBack,
+            scrollable = false,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
+            val cardShape = RoundedCornerShape(16.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(cardShape)
+                    .background(SurfaceColor)
+                    .border(1.dp, Outline, cardShape)
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "ID: ${joinCode.id.take(8)}...",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = code ?: "-",
+                    style = CodeStyle,
+                    textAlign = TextAlign.Center,
                 )
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isRevoked) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-                    ),
-                ) {
-                    Text(
-                        text = if (isRevoked) "Dicabut" else "Aktif",
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
             }
 
-            val maxUsesLabel = if (joinCode.maxUses != null) "${joinCode.maxUses}" else "Tanpa Batas"
             Text(
-                text = "Penggunaan: ${joinCode.usageCount} / $maxUsesLabel",
-                style = MaterialTheme.typography.bodyMedium,
+                text = if (code != null) {
+                    "Bagikan kode ini ke pelajar yang ingin bergabung."
+                } else {
+                    "Kode hanya ditampilkan saat dibuat. Buat kode baru untuk membagikannya."
+                },
+                style = OculaBody.copy(color = TextSecondary),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
 
-            if (!joinCode.expiresAt.isNullOrBlank()) {
+            if (createError != null) {
                 Text(
-                    text = "Berlaku hingga: ${joinCode.expiresAt}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = createError,
+                    style = OculaCaption.copy(color = Error),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
-            if (!isRevoked) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    OutlinedButton(
-                        onClick = onRevoke,
-                        enabled = !isRevoking,
-                    ) {
-                        if (isRevoking) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.padding(end = 8.dp),
-                            )
-                        }
-                        Text("Cabut Kode", color = MaterialTheme.colorScheme.error)
-                    }
-                }
+            Spacer(modifier = Modifier.weight(1f))
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OculaPrimaryButton(
+                    text = "Salin kode",
+                    onClick = onCopy,
+                    enabled = code != null,
+                    icon = Icons.Rounded.ContentCopy,
+                )
+                OculaOutlinedButton(
+                    text = "Buat kode baru",
+                    onClick = onRegenerate,
+                    enabled = !isCreating,
+                    icon = Icons.Rounded.Refresh,
+                    borderColor = PrimaryPressed,
+                    contentColor = PrimaryPressed,
+                )
+            }
+        }
+
+        if (showCopied) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 20.dp, vertical = 24.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(TextPrimary)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                Text(text = "Kode disalin", style = OculaBody.copy(color = Color.White))
             }
         }
     }
@@ -363,5 +192,21 @@ private fun formatErrorMessage(error: AppError): String {
         AppError.Timeout -> "Koneksi waktu habis."
         is AppError.Api -> error.message
         AppError.Unexpected -> "Terjadi kesalahan tidak terduga."
+    }
+}
+
+@Preview(name = "T4 Kode gabung", showBackground = true)
+@Composable
+private fun TeacherJoinCodePreview() {
+    OculaTheme {
+        JoinCodeContent(
+            code = "A7K-93XQ",
+            isCreating = false,
+            createError = null,
+            showCopied = false,
+            onBack = {},
+            onCopy = {},
+            onRegenerate = {},
+        )
     }
 }

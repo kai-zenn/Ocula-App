@@ -33,6 +33,9 @@ class TeacherJoinCodeViewModel(
     private val _revokingCodeId = MutableStateFlow<String?>(null)
     val revokingCodeId: StateFlow<String?> = _revokingCodeId.asStateFlow()
 
+    private val _currentCode = MutableStateFlow<String?>(null)
+    val currentCode: StateFlow<String?> = _currentCode.asStateFlow()
+
     init {
         loadJoinCodes()
     }
@@ -61,6 +64,30 @@ class TeacherJoinCodeViewModel(
                 is AppResult.Success -> {
                     // Set show-once code in memory only!
                     _showOnceCode.value = result.value.code
+                    _currentCode.value = result.value.code
+                    loadJoinCodes()
+                }
+                is AppResult.Failure -> {
+                    _createError.value = result.error
+                }
+            }
+            _isCreating.value = false
+        }
+    }
+
+    // Buat kode baru: buat kode aktif baru, lalu cabut kode aktif sebelumnya.
+    fun regenerateCode() {
+        viewModelScope.launch {
+            _isCreating.value = true
+            _createError.value = null
+            val previousIds = (_uiState.value as? UiState.Content)?.value
+                ?.filter { it.revokedAt == null }
+                ?.map { it.id }
+                .orEmpty()
+            when (val result = spaceRepository.createJoinCode(spaceId)) {
+                is AppResult.Success -> {
+                    _currentCode.value = result.value.code
+                    previousIds.forEach { spaceRepository.revokeJoinCode(spaceId, it) }
                     loadJoinCodes()
                 }
                 is AppResult.Failure -> {
