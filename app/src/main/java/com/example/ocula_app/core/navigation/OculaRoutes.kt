@@ -93,6 +93,7 @@ sealed interface OculaRoute {
 
     @Serializable
     data class StudentTopics(
+        val spaceId: String,
         val subjectId: String,
         val enrollmentId: String,
     ) : OculaRoute

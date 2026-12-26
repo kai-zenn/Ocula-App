@@ -69,6 +69,9 @@ import com.example.ocula_app.feature.student.result.StudentQuizResultRoute
 import com.example.ocula_app.feature.student.result.StudentQuizResultViewModel
 import com.example.ocula_app.feature.student.subjects.StudentSubjectsRoute
 import com.example.ocula_app.feature.student.subjects.StudentSubjectsViewModel
+import com.example.ocula_app.feature.student.topics.StudentTopicsRoute
+import com.example.ocula_app.feature.student.topics.StudentTopicsViewModel
+import com.example.ocula_app.feature.student.profile.StudentProfileScreen
 import com.example.ocula_app.domain.model.SessionState
 import com.example.ocula_app.domain.model.SignOutReason
 import kotlinx.serialization.SerializationException
@@ -140,6 +143,7 @@ fun OculaNavHost(
                             navController = navController,
                             onLogout = onLogout,
                             onUseTouch = onUseTouch,
+                            displayName = (sessionState as? SessionState.SignedIn)?.user?.displayName ?: "",
                         )
                     }
 
@@ -463,6 +467,7 @@ private fun NavGraphBuilder.studentGraph(
     navController: NavController,
     onLogout: () -> Unit,
     onUseTouch: () -> Unit,
+    displayName: String,
 ) {
     navigation<OculaRoute.StudentGraph>(
         startDestination = OculaRoute.StudentHome,
@@ -475,6 +480,12 @@ private fun NavGraphBuilder.studentGraph(
                 viewModel = viewModel,
                 onNavigateToSubjects = { spaceId, enrollmentId ->
                     navController.navigate(OculaRoute.StudentSubjects(spaceId, enrollmentId))
+                },
+                onNavigateToProfile = {
+                    navController.navigate(OculaRoute.StudentProfile) {
+                        popUpTo<OculaRoute.StudentHome> { inclusive = false }
+                        launchSingleTop = true
+                    }
                 },
             )
         }
@@ -502,23 +513,23 @@ private fun NavGraphBuilder.studentGraph(
                 factory = StudentSubjectsViewModel.Factory(
                     spaceId = route.spaceId,
                     enrollmentId = route.enrollmentId,
+                    studentSpaceRepository = container.studentSpaceRepository,
                     studentContentRepository = container.studentContentRepository,
                     studentQuizRepository = container.studentQuizRepository,
-                    studentProgressRepository = container.studentProgressRepository,
                 ),
             )
             val refreshProgress by entry.savedStateHandle.getStateFlow("refresh_progress", false).collectAsStateWithLifecycle()
             LaunchedEffect(refreshProgress) {
                 if (refreshProgress) {
-                    viewModel.refreshProgressOnly()
+                    viewModel.onRefresh()
                     entry.savedStateHandle["refresh_progress"] = false
                 }
             }
             StudentSubjectsRoute(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToMaterial = { enrollmentId, materialId ->
-                    navController.navigate(OculaRoute.StudentMaterial(enrollmentId = enrollmentId, materialId = materialId))
+                onNavigateToTopics = { spaceId, subjectId, enrollmentId ->
+                    navController.navigate(OculaRoute.StudentTopics(spaceId, subjectId, enrollmentId))
                 },
                 onNavigateToQuiz = { enrollmentId, quizId, publishedVersionId ->
                     navController.navigate(
@@ -534,16 +545,45 @@ private fun NavGraphBuilder.studentGraph(
 
         composable<OculaRoute.StudentTopics> { entry ->
             val route = entry.safeRouteOrNull<OculaRoute.StudentTopics>()
-            if (route == null || route.subjectId.isBlank() || route.enrollmentId.isBlank()) {
+            if (route == null || route.spaceId.isBlank() || route.subjectId.isBlank() || route.enrollmentId.isBlank()) {
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.StudentHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Topik",
-                detail = "subjectId=${route.subjectId}, enrollmentId=${route.enrollmentId}",
-                isStudent = true,
-                onBack = { navController.popBackStack() },
-                onUseTouch = onUseTouch,
+            val context = LocalContext.current
+            val container = (context.applicationContext as OculaApplication).container
+            val viewModel: StudentTopicsViewModel = viewModel(
+                key = "${route.spaceId}_${route.subjectId}_${route.enrollmentId}",
+                factory = StudentTopicsViewModel.Factory(
+                    spaceId = route.spaceId,
+                    subjectId = route.subjectId,
+                    enrollmentId = route.enrollmentId,
+                    studentContentRepository = container.studentContentRepository,
+                    studentQuizRepository = container.studentQuizRepository,
+                    studentProgressRepository = container.studentProgressRepository,
+                ),
+            )
+            val refreshTopics by entry.savedStateHandle.getStateFlow("refresh_progress", false).collectAsStateWithLifecycle()
+            LaunchedEffect(refreshTopics) {
+                if (refreshTopics) {
+                    viewModel.onRefresh()
+                    entry.savedStateHandle["refresh_progress"] = false
+                }
+            }
+            StudentTopicsRoute(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToMaterial = { enrollmentId, materialId ->
+                    navController.navigate(OculaRoute.StudentMaterial(enrollmentId = enrollmentId, materialId = materialId))
+                },
+                onNavigateToQuiz = { enrollmentId, quizId, publishedVersionId ->
+                    navController.navigate(
+                        OculaRoute.StudentQuiz(
+                            enrollmentId = enrollmentId,
+                            quizId = quizId,
+                            publishedVersionId = publishedVersionId,
+                        ),
+                    )
+                },
             )
         }
 
@@ -625,7 +665,10 @@ private fun NavGraphBuilder.studentGraph(
             )
             StudentQuizRoute(
                 viewModel = viewModel,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = {
+                    navController.previousBackStackEntry?.savedStateHandle?.set("refresh_progress", true)
+                    navController.popBackStack()
+                },
                 onNavigateToResult = { enrollmentId, attemptId ->
                     navController.navigate(
                         OculaRoute.StudentQuizResult(
@@ -659,6 +702,7 @@ private fun NavGraphBuilder.studentGraph(
             StudentQuizResultRoute(
                 viewModel = viewModel,
                 onNavigateToSubjects = {
+                    navController.previousBackStackEntry?.savedStateHandle?.set("refresh_progress", true)
                     navController.popBackStack()
                 },
             )
@@ -680,23 +724,16 @@ private fun NavGraphBuilder.studentGraph(
         }
 
         composable<OculaRoute.StudentProfile> {
-            OculaPlaceholderScreen(
-                title = "Profil Siswa",
-                detail = "StudentGraph · StudentProfile",
-                isStudent = true,
-                onBack = { navController.popBackStack() },
-                onUseTouch = onUseTouch,
-            ) {
-                Button(onClick = { navController.navigate(OculaRoute.AccessibilitySettings) }) {
-                    Text("Pengaturan Aksesibilitas")
-                }
-                Button(onClick = { navController.navigate(OculaRoute.GazeCalibration) }) {
-                    Text("Kalibrasi Tatapan")
-                }
-                TextButton(onClick = onLogout) {
-                    Text("Keluar")
-                }
-            }
+            StudentProfileScreen(
+                displayName = displayName,
+                onNavigateToRuang = {
+                    navController.navigate(OculaRoute.StudentHome) {
+                        popUpTo<OculaRoute.StudentHome> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onLogout = onLogout,
+            )
         }
 
         composable<OculaRoute.AccessibilitySettings> {
