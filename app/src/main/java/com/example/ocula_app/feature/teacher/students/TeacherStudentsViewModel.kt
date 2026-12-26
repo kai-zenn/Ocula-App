@@ -27,8 +27,21 @@ class TeacherStudentsViewModel(
     private val _actionError = MutableStateFlow<AppError?>(null)
     val actionError: StateFlow<AppError?> = _actionError.asStateFlow()
 
+    private val _spaceName = MutableStateFlow<String?>(null)
+    val spaceName: StateFlow<String?> = _spaceName.asStateFlow()
+
     init {
         loadStudents()
+        loadSpaceName()
+    }
+
+    private fun loadSpaceName() {
+        viewModelScope.launch {
+            when (val result = spaceRepository.getLearningSpace(spaceId)) {
+                is AppResult.Success -> _spaceName.value = result.value.name
+                is AppResult.Failure -> Unit
+            }
+        }
     }
 
     fun loadStudents() {
