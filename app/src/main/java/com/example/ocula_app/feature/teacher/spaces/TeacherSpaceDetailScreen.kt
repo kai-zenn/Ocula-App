@@ -450,6 +450,7 @@ private fun TeacherSpaceDetailPreview() {
             onNavigateToJoinCode = {},
             onNavigateToStudents = {},
             onNavigateToSubjects = {},
+            onNavigateToSubjectDetail = {},
             onRetry = {},
         )
     }
