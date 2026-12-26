@@ -31,8 +31,12 @@ fun StudentQuizRoute(
         onRetryLoad = { viewModel.onRetryLoad() },
         onStartAttempt = { viewModel.onStartAttempt() },
         onSelectOption = { questionId, optionId -> viewModel.onSelectOption(questionId, optionId) },
+        onPreviousQuestion = { viewModel.onPreviousQuestion() },
+        onNextQuestion = { viewModel.onNextQuestion() },
         onSubmitAttempt = { viewModel.onSubmitAttempt() },
         onDismissStartError = { viewModel.onDismissStartError() },
         onDismissSubmitError = { viewModel.onDismissSubmitError() },
+        onConfirmQuit = { viewModel.onConfirmQuit() },
+        onDismissQuit = { viewModel.onDismissQuitDialog() },
     )
 }

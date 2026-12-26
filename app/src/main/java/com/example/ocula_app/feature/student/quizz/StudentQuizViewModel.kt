@@ -207,9 +207,39 @@ class StudentQuizViewModel(
         _uiState.update { it.copy(submitError = null) }
     }
 
+    /** Saat attempt masih berjalan, keluar harus dikonfirmasi dulu karena jawaban belum tersimpan. */
     fun onBack() {
+        val attempt = _uiState.value.activeAttempt
+        if (attempt != null && attempt.status != "SUBMITTED") {
+            _uiState.update { it.copy(showQuitDialog = true) }
+            return
+        }
         viewModelScope.launch {
             _effects.send(StudentQuizEffect.NavigateBack)
+        }
+    }
+
+    fun onDismissQuitDialog() {
+        _uiState.update { it.copy(showQuitDialog = false) }
+    }
+
+    fun onConfirmQuit() {
+        _uiState.update { it.copy(showQuitDialog = false) }
+        viewModelScope.launch {
+            _effects.send(StudentQuizEffect.NavigateBack)
+        }
+    }
+
+    fun onNextQuestion() {
+        _uiState.update { state ->
+            val lastIndex = ((state.quizVersion?.questions?.size ?: 0) - 1).coerceAtLeast(0)
+            state.copy(currentQuestionIndex = (state.currentQuestionIndex + 1).coerceAtMost(lastIndex))
+        }
+    }
+
+    fun onPreviousQuestion() {
+        _uiState.update { state ->
+            state.copy(currentQuestionIndex = (state.currentQuestionIndex - 1).coerceAtLeast(0))
         }
     }
 

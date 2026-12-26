@@ -14,13 +14,16 @@ data class StudentQuizUiState(
     val isStarting: Boolean = false,
     val startError: String? = null,
     val activeAttempt: QuizAttemptResult? = null,
+    val currentQuestionIndex: Int = 0,
     val userAnswers: Map<String, String> = emptyMap(),
     val isSubmitting: Boolean = false,
     val submitError: String? = null,
+    val showQuitDialog: Boolean = false,
 )
 
 sealed interface StudentQuizEffect {
     data object NavigateBack : StudentQuizEffect
+
     data class NavigateToResult(
         val enrollmentId: String,
         val attemptId: String,
