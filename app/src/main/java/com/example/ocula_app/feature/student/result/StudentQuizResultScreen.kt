@@ -1,5 +1,7 @@
 package com.example.ocula_app.feature.student.result
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,30 +10,39 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.ocula_app.domain.model.QuizAttemptResult
-import com.example.ocula_app.feature.student.common.formatScore
-import com.example.ocula_app.ui.components.OculaTopAppBar
-import java.math.BigDecimal
+import androidx.compose.ui.unit.sp
+import com.example.ocula_app.feature.student.room.RoomBodyStyle
+import com.example.ocula_app.feature.student.room.RoomEmptyState
+import com.example.ocula_app.feature.student.room.RoomLexend
+import com.example.ocula_app.feature.student.room.RoomPrimary
+import com.example.ocula_app.feature.student.room.RoomPrimaryButton
+import com.example.ocula_app.feature.student.room.RoomSheetScaffold
+import com.example.ocula_app.feature.student.room.RoomSolidHeader
+import com.example.ocula_app.feature.student.room.RoomTextPrimary
+import com.example.ocula_app.feature.student.room.RoomTextSecondary
+
+private val ScoreStyle = TextStyle(
+    fontFamily = RoomLexend,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 48.sp,
+    lineHeight = 56.sp,
+)
 
 /**
- * Layar hasil kuis: menampilkan ringkasan skor, status kuis, waktu pengerjaan, dan riwayat percobaan.
+ * Layar hasil kuis (S7): skor di tengah lembar putih dan tombol kembali ke kuis.
+ *
+ * Catatan: riwayat percobaan (onLoadHistory) tidak ditampilkan karena desain S7 tidak memuatnya.
+ * Parameter tetap dipertahankan agar Route dan ViewModel tidak perlu diubah.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentQuizResultScreen(
     uiState: StudentQuizResultUiState,
@@ -40,131 +51,76 @@ fun StudentQuizResultScreen(
     onRetryDetail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        topBar = {
-            OculaTopAppBar(title = "Hasil kuis", onBackClick = onNavigateToSubjects)
-        },
-        modifier = modifier,
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            when {
-                uiState.isLoadingDetail -> {
-                    Text(text = "Memuat hasil kuis...")
-                }
-
-                uiState.detailError != null -> {
-                    Text(text = "Error: ${uiState.detailError}")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(onClick = onRetryDetail) {
-                        Text("Coba Lagi")
-                    }
-                }
-
-                uiState.attemptResult != null -> {
-                    val attempt = uiState.attemptResult
-
-                    Text(
-                        text = "Ringkasan Hasil Kuis",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(text = "Percobaan Ke: #${attempt.attemptNumber}")
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(text = "Status: ${attempt.status}")
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    val scoreText = formatScore(attempt.score, attempt.maxScore) ?: "Belum dinilai"
-                    Text(
-                        text = "Nilai: $scoreText",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(text = "Waktu Mulai: ${attempt.startedAt}")
-                    if (!attempt.submittedAt.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "Waktu Selesai: ${attempt.submittedAt}")
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Button(
-                        onClick = onNavigateToSubjects,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Kembali ke ruang")
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    OutlinedButton(
-                        onClick = onLoadHistory,
-                        enabled = !uiState.isLoadingHistory,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(if (uiState.isLoadingHistory) "Memuat Riwayat..." else "Lihat Riwayat Attempt")
-                    }
-
-                    if (uiState.showHistory) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        HorizontalDivider()
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                            text = "Riwayat Percobaan Kuis",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        when {
-                            uiState.isLoadingHistory -> {
-                                Text(text = "Memuat riwayat attempt...")
-                            }
-
-                            uiState.historyError != null -> {
-                                Text(
-                                    text = "Gagal memuat riwayat: ${uiState.historyError}",
-                                    color = MaterialTheme.colorScheme.error,
-                                )
-                                TextButton(onClick = onLoadHistory) {
-                                    Text("Coba Lagi")
-                                }
-                            }
-
-                            uiState.historyAttempts != null -> {
-                                val list = uiState.historyAttempts
-                                if (list.isEmpty()) {
-                                    Text(text = "Belum ada riwayat percobaan.")
-                                } else {
-                                    list.forEach { item ->
-                                        val itemScore = if (item.score != null && item.maxScore != null) {
-                                            "${item.score}/${item.maxScore}"
-                                        } else {
-                                            "-"
-                                        }
-                                        Text(
-                                            text = "Attempt #${item.attemptNumber} • Status: ${item.status} • Nilai: $itemScore",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            modifier = Modifier.padding(vertical = 4.dp),
-                                        )
-                                    }
-                                }
-                            }
+    val attempt = uiState.attemptResult
+    Box(modifier = modifier.fillMaxSize()) {
+        RoomSheetScaffold(
+            header = {
+                RoomSolidHeader(title = "Hasil", onBack = onNavigateToSubjects)
+            },
+            sheetContent = {
+                when {
+                    uiState.isLoadingDetail && attempt == null -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = RoomPrimary)
                         }
                     }
+
+                    uiState.detailError != null && attempt == null -> {
+                        RoomEmptyState(
+                            title = "Hasil belum bisa dimuat",
+                            body = uiState.detailError.orEmpty(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        RoomPrimaryButton(
+                            text = "Coba lagi",
+                            onClick = onRetryDetail,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                        )
+                    }
+
+                    attempt != null -> {
+                        val scoreText = attempt.score?.stripTrailingZeros()?.toPlainString() ?: "-"
+                        val scoreCaption = when {
+                            attempt.score == null -> "Belum dinilai"
+                            attempt.maxScore != null ->
+                                "dari ${attempt.maxScore.stripTrailingZeros().toPlainString()} poin"
+                            else -> "Nilai kuis"
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 20.dp, vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = scoreText,
+                                style = ScoreStyle,
+                                color = RoomTextPrimary,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = scoreCaption,
+                                style = RoomBodyStyle,
+                                color = RoomTextSecondary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+
+                        RoomPrimaryButton(
+                            text = "Kembali ke kuis",
+                            onClick = onNavigateToSubjects,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                        )
+                    }
+
+                    else -> {}
                 }
-            }
-        }
+            },
+        )
     }
 }

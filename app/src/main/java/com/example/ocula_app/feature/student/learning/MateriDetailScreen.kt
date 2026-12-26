@@ -1,34 +1,42 @@
 package com.example.ocula_app.feature.student.learning
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-
-private val MateriPrimaryPressed = Color(0xFF0A6E66)
-private val MateriPrimary = Color(0xFF0E8A7F)
-private val MateriPrimarySoft = Color(0xFFDDF3F0)
-private val MateriTextPrimary = Color(0xFF111A18)
-private val MateriTextSecondary = Color(0xFF4F5B58)
-private val MateriTextDisabled = Color(0xFFA3ADAA)
-private val MateriOutline = Color(0xFFD5DEDA)
-
-// TODO: ganti ke Lexend dari resource yang sudah dipakai di RoomUi.kt
-private val MateriHeadingFont = FontFamily.Default
+import com.example.ocula_app.feature.student.room.RoomBodyStyle
+import com.example.ocula_app.feature.student.room.RoomCaptionStyle
+import com.example.ocula_app.feature.student.room.RoomLabelStyle
+import com.example.ocula_app.feature.student.room.RoomOutline
+import com.example.ocula_app.feature.student.room.RoomPrimaryButton
+import com.example.ocula_app.feature.student.room.RoomPrimaryPressed
+import com.example.ocula_app.feature.student.room.RoomSectionStyle
+import com.example.ocula_app.feature.student.room.RoomSheetScaffold
+import com.example.ocula_app.feature.student.room.RoomSolidHeader
+import com.example.ocula_app.feature.student.room.RoomTextPrimary
+import com.example.ocula_app.feature.student.room.RoomTextSecondary
+import com.example.ocula_app.feature.student.room.RoomTitleStyle
 
 sealed class MateriBlock {
     data class Heading(val text: String) : MateriBlock()
@@ -36,6 +44,9 @@ sealed class MateriBlock {
     data class Bullets(val items: List<String>) : MateriBlock()
 }
 
+/**
+ * Layar baca materi (S4): header solid, lembar putih berisi isi materi, lampiran, dan tombol selesai.
+ */
 @Composable
 fun MateriDetailScreen(
     title: String,
@@ -45,152 +56,96 @@ fun MateriDetailScreen(
     onBack: () -> Unit,
     onDownloadAttachment: () -> Unit,
     onFinishReading: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.fillMaxSize().background(Color.White)) {
-        // Header solid primary-pressed
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(128.dp)
-                .background(MateriPrimaryPressed)
-                .statusBarsPadding(),
-            contentAlignment = Alignment.BottomStart
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 4.dp, end = 20.dp, bottom = 36.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.Filled.ArrowBack,
-                        contentDescription = "Kembali",
-                        tint = Color.White
-                    )
-                }
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        // Sheet putih 24dp di atas header (menimpa 24dp bagian bawah header)
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 104.dp)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .background(Color.White)
-                .padding(horizontal = 20.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Text(
-                    text = "Sedang dibaca",
-                    color = MateriTextSecondary,
-                    fontSize = 18.sp,
-                    lineHeight = 28.sp
-                )
-
-                if (blocks.isEmpty()) {
+    Box(modifier = modifier.fillMaxSize()) {
+        RoomSheetScaffold(
+            header = {
+                RoomSolidHeader(title = title, onBack = onBack)
+            },
+            sheetContent = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     Text(
-                        text = "Isi materi ini belum tersedia.",
-                        color = MateriTextSecondary,
-                        fontSize = 18.sp,
-                        lineHeight = 28.sp
+                        text = "Sedang dibaca",
+                        style = RoomBodyStyle,
+                        color = RoomTextSecondary,
                     )
-                } else {
-                    blocks.forEach { block ->
-                        when (block) {
-                            is MateriBlock.Heading -> Text(
-                                text = block.text,
-                                color = MateriTextPrimary,
-                                fontFamily = MateriHeadingFont,
-                                fontSize = 24.sp,
-                                lineHeight = 30.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            is MateriBlock.Paragraph -> Text(
-                                text = block.text,
-                                color = MateriTextPrimary,
-                                fontSize = 18.sp,
-                                lineHeight = 28.sp
-                            )
-                            is MateriBlock.Bullets -> Column(
-                                modifier = Modifier.padding(start = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                block.items.forEach { item ->
-                                    Row {
-                                        Text(
-                                            text = "•  ",
-                                            color = MateriTextPrimary,
-                                            fontSize = 18.sp,
-                                            lineHeight = 28.sp
-                                        )
-                                        Text(
-                                            text = item,
-                                            color = MateriTextPrimary,
-                                            fontSize = 18.sp,
-                                            lineHeight = 28.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
+
+                    if (blocks.isEmpty()) {
+                        Text(
+                            text = "Isi materi ini belum tersedia.",
+                            style = RoomBodyStyle,
+                            color = RoomTextSecondary,
+                        )
+                    } else {
+                        blocks.forEach { block -> MateriBlockContent(block) }
+                    }
+
+                    if (attachmentName != null) {
+                        Text(
+                            text = "Lampiran",
+                            style = RoomSectionStyle,
+                            color = RoomTextPrimary,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        AttachmentCard(
+                            name = attachmentName,
+                            info = attachmentInfo.orEmpty(),
+                            onClick = onDownloadAttachment,
+                        )
                     }
                 }
 
-                if (attachmentName != null) {
+                RoomPrimaryButton(
+                    text = "Selesai membaca",
+                    onClick = onFinishReading,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun MateriBlockContent(block: MateriBlock) {
+    when (block) {
+        is MateriBlock.Heading -> Text(
+            text = block.text,
+            style = RoomTitleStyle,
+            color = RoomTextPrimary,
+        )
+
+        is MateriBlock.Paragraph -> Text(
+            text = block.text,
+            style = RoomBodyStyle,
+            color = RoomTextPrimary,
+        )
+
+        is MateriBlock.Bullets -> Column(
+            modifier = Modifier.padding(start = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            block.items.forEach { item ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Lampiran",
-                        color = MateriTextPrimary,
-                        fontFamily = MateriHeadingFont,
-                        fontSize = 20.sp,
-                        lineHeight = 28.sp,
-                        fontWeight = FontWeight.Medium
+                        text = "•",
+                        style = RoomBodyStyle,
+                        color = RoomTextPrimary,
                     )
-                    AttachmentCard(
-                        name = attachmentName,
-                        info = attachmentInfo.orEmpty(),
-                        onClick = onDownloadAttachment
+                    Text(
+                        text = item,
+                        style = RoomBodyStyle,
+                        color = RoomTextPrimary,
+                        modifier = Modifier.weight(1f),
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            Button(
-                onClick = onFinishReading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MateriPrimaryPressed,
-                    contentColor = Color.White
-                )
-            ) {
-                Text(
-                    text = "Selesai membaca",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
             }
         }
     }
@@ -200,46 +155,49 @@ fun MateriDetailScreen(
 private fun AttachmentCard(
     name: String,
     info: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp)
-            .border(1.dp, MateriOutline, RoundedCornerShape(16.dp))
+            .border(1.dp, RoomOutline, shape)
+            .clip(shape)
             .clickable(onClick = onClick)
             .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape)
-                .background(MateriPrimarySoft),
-            contentAlignment = Alignment.Center
+        Icon(
+            imageVector = Icons.Filled.Description,
+            contentDescription = null,
+            tint = RoomPrimaryPressed,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(text = "PDF", color = MateriPrimaryPressed, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = name,
-                color = MateriTextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
+                style = RoomLabelStyle,
+                color = RoomTextPrimary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
             if (info.isNotEmpty()) {
                 Text(
                     text = info,
-                    color = MateriTextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
+                    style = RoomCaptionStyle,
+                    color = RoomTextSecondary,
                 )
             }
         }
-        Text(text = "↓", color = MateriPrimaryPressed, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Icon(
+            imageVector = Icons.Filled.Download,
+            contentDescription = "Unduh lampiran",
+            tint = RoomPrimaryPressed,
+        )
     }
 }
 
@@ -247,30 +205,16 @@ private fun AttachmentCard(
 @Composable
 private fun MateriDetailScreenPreview() {
     MateriDetailScreen(
-        title = "Pecahan Senilai",
+        title = "Mengenal Pecahan Sederhana",
         blocks = listOf(
-            MateriBlock.Heading("Pengertian Pecahan"),
-            MateriBlock.Paragraph("Pecahan adalah bagian dari keseluruhan."),
-            MateriBlock.Bullets(listOf("Pembilang di atas", "Penyebut di bawah"))
+            MateriBlock.Heading("Apa itu pecahan?"),
+            MateriBlock.Paragraph("Pecahan adalah bagian dari satu benda utuh yang dibagi menjadi beberapa bagian yang sama besar."),
+            MateriBlock.Bullets(listOf("Angka di bagian atas disebut pembilang.", "Angka di bagian bawah disebut penyebut.")),
         ),
         attachmentName = "Ringkasan Pecahan.pdf",
         attachmentInfo = "1.2 MB",
         onBack = {},
         onDownloadAttachment = {},
-        onFinishReading = {}
+        onFinishReading = {},
     )
 }
-//
-//@Preview(showBackground = true)
-//@Composable
-//private fun MateriDetailScreenEmptyPreview() {
-//    MateriDetailScreen(
-//        title = "Materi Kosong",
-//        blocks = emptyList(),
-//        attachmentName = null,
-//        attachmentInfo = null,
-//        onBack = {},
-//        onDownloadAttachment = {},
-//        onFinishReading = {}
-//    )
-//}

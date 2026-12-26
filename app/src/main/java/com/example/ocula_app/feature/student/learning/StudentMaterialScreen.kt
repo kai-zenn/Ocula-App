@@ -1,38 +1,21 @@
 package com.example.ocula_app.feature.student.learning
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.ocula_app.data.remote.content.formatFileSize
 import com.example.ocula_app.domain.model.MaterialAttachment
 import com.example.ocula_app.domain.model.MaterialBlock
-import com.example.ocula_app.domain.model.MaterialProgressStatus
-import com.example.ocula_app.ui.components.OculaTopAppBar
+import com.example.ocula_app.feature.student.room.RoomEmptyState
+import com.example.ocula_app.feature.student.room.RoomPrimary
+import com.example.ocula_app.feature.student.room.RoomPrimaryButton
+import com.example.ocula_app.feature.student.room.RoomSheetScaffold
+import com.example.ocula_app.feature.student.room.RoomSolidHeader
 
 @Composable
 fun StudentMaterialScreen(
@@ -44,30 +27,39 @@ fun StudentMaterialScreen(
     modifier: Modifier = Modifier,
     onDownloadAttachment: (MaterialAttachment) -> Unit = {},
 ) {
+    val material = uiState.material
     Box(modifier = modifier.fillMaxSize()) {
         when {
             uiState.isLoadingMaterial -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                RoomSheetScaffold(
+                    header = { RoomSolidHeader(title = "Materi", onBack = onBack) },
+                    sheetContent = {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = RoomPrimary)
+                        }
+                    },
+                )
             }
 
-            uiState.errorMessage != null && uiState.material == null -> {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(text = "Error: ${uiState.errorMessage}")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = onRetry) {
-                        Text("Coba Lagi")
-                    }
-                }
+            uiState.errorMessage != null && material == null -> {
+                RoomSheetScaffold(
+                    header = { RoomSolidHeader(title = "Materi", onBack = onBack) },
+                    sheetContent = {
+                        RoomEmptyState(
+                            title = "Materi belum bisa dimuat",
+                            body = uiState.errorMessage.orEmpty(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        RoomPrimaryButton(
+                            text = "Coba lagi",
+                            onClick = onRetry,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                        )
+                    },
+                )
             }
 
-            uiState.material != null -> {
-                val material = uiState.material
+            material != null -> {
                 val blocks = mutableListOf<MateriBlock>()
                 if (!material.description.isNullOrBlank()) {
                     blocks.add(MateriBlock.Paragraph(material.description))
@@ -92,51 +84,8 @@ fun StudentMaterialScreen(
                         firstAttachment?.let { onDownloadAttachment(it) }
                     },
                     onFinishReading = onMarkCompleted,
+                    modifier = Modifier.fillMaxSize(),
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StudentAttachmentItemCard(
-    attachment: MaterialAttachment,
-    isDownloading: Boolean,
-    onDownload: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = attachment.fileName,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = "${attachment.fileType.uppercase()} • ${formatFileSize(attachment.sizeBytes)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            TextButton(
-                onClick = onDownload,
-                enabled = !isDownloading,
-            ) {
-                if (isDownloading) {
-                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 4.dp))
-                }
-                Text("Buka / Unduh")
             }
         }
     }
