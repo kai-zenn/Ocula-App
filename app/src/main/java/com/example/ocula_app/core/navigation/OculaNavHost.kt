@@ -58,6 +58,10 @@ import com.example.ocula_app.feature.teacher.students.TeacherStudentsScreen
 import com.example.ocula_app.feature.teacher.students.TeacherStudentsViewModel
 import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectsRoute
 import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectsViewModel
+import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectDetailScreen
+import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectDetailViewModel
+import com.example.ocula_app.feature.teacher.topics.TeacherTopicDetailScreen
+import com.example.ocula_app.feature.teacher.topics.TeacherTopicDetailViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ocula_app.feature.student.home.StudentHomeRoute
 import com.example.ocula_app.feature.student.home.StudentHomeViewModel
@@ -322,6 +326,7 @@ private fun NavGraphBuilder.teacherGraph(
                 onNavigateToJoinCode = { spaceId -> navController.navigate(OculaRoute.TeacherJoinCode(spaceId)) },
                 onNavigateToStudents = { spaceId -> navController.navigate(OculaRoute.TeacherStudents(spaceId)) },
                 onNavigateToSubjects = { spaceId -> navController.navigate(OculaRoute.TeacherSubjects(spaceId)) },
+                onNavigateToSubjectDetail = { subjectId -> navController.navigate(OculaRoute.TeacherSubjectDetail(route.spaceId, subjectId)) },
                 onNavigateToProgress = { spaceId -> navController.navigate(OculaRoute.TeacherProgress(spaceId)) },
             )
         }
@@ -359,6 +364,59 @@ private fun NavGraphBuilder.teacherGraph(
             TeacherStudentsScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<OculaRoute.TeacherSubjectDetail> { entry ->
+            val route = entry.safeRouteOrNull<OculaRoute.TeacherSubjectDetail>()
+            if (route == null || route.spaceId.isBlank() || route.subjectId.isBlank()) {
+                InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
+                return@composable
+            }
+            val container = (LocalContext.current.applicationContext as OculaApplication).container
+            val viewModel: TeacherSubjectDetailViewModel = viewModel(
+                key = route.subjectId,
+                factory = TeacherSubjectDetailViewModel.Factory(
+                    route.spaceId,
+                    route.subjectId,
+                    container.teacherContentRepository,
+                ),
+            )
+            TeacherSubjectDetailScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToTopic = { topicId ->
+                    navController.navigate(OculaRoute.TeacherTopicDetail(route.spaceId, route.subjectId, topicId))
+                },
+            )
+        }
+
+        composable<OculaRoute.TeacherTopicDetail> { entry ->
+            val route = entry.safeRouteOrNull<OculaRoute.TeacherTopicDetail>()
+            if (route == null || route.topicId.isBlank()) {
+                InvalidRouteRedirect { navController.resetTo(OculaRoute.TeacherHome) }
+                return@composable
+            }
+            val container = (LocalContext.current.applicationContext as OculaApplication).container
+            val viewModel: TeacherTopicDetailViewModel = viewModel(
+                key = route.topicId,
+                factory = TeacherTopicDetailViewModel.Factory(
+                    route.spaceId,
+                    route.subjectId,
+                    route.topicId,
+                    container.teacherContentRepository,
+                    container.teacherQuizRepository,
+                ),
+            )
+            TeacherTopicDetailScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenMaterial = { materialId ->
+                    navController.navigate(OculaRoute.TeacherMaterialEditor(route.topicId, materialId))
+                },
+                onOpenQuiz = { quizId ->
+                    navController.navigate(OculaRoute.TeacherQuizEditor(route.topicId, quizId))
+                },
             )
         }
 
