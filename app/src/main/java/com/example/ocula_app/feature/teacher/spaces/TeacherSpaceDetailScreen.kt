@@ -111,6 +111,7 @@ fun TeacherSpaceDetailScreen(
     onNavigateToJoinCode: (String) -> Unit,
     onNavigateToStudents: (String) -> Unit,
     onNavigateToSubjects: (String) -> Unit,
+    onNavigateToSubjectDetail: (String) -> Unit,
     onNavigateToProgress: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -126,6 +127,7 @@ fun TeacherSpaceDetailScreen(
         onNavigateToJoinCode = onNavigateToJoinCode,
         onNavigateToStudents = onNavigateToStudents,
         onNavigateToSubjects = onNavigateToSubjects,
+        onNavigateToSubjectDetail = onNavigateToSubjectDetail,
         onRetry = viewModel::loadSpace,
         modifier = modifier,
     )
@@ -140,6 +142,7 @@ private fun TeacherSpaceDetailContent(
     onNavigateToJoinCode: (String) -> Unit,
     onNavigateToStudents: (String) -> Unit,
     onNavigateToSubjects: (String) -> Unit,
+    onNavigateToSubjectDetail: (String) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -206,6 +209,7 @@ private fun TeacherSpaceDetailContent(
                         onNavigateToJoinCode = onNavigateToJoinCode,
                         onNavigateToStudents = onNavigateToStudents,
                         onNavigateToSubjects = onNavigateToSubjects,
+                        onNavigateToSubjectDetail = onNavigateToSubjectDetail,
                     )
                 }
             }
@@ -271,6 +275,7 @@ private fun DetailBody(
     onNavigateToJoinCode: (String) -> Unit,
     onNavigateToStudents: (String) -> Unit,
     onNavigateToSubjects: (String) -> Unit,
+    onNavigateToSubjectDetail: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -303,7 +308,7 @@ private fun DetailBody(
                 subjects.forEach { summary ->
                     SubjectCard(
                         summary = summary,
-                        onClick = { onNavigateToSubjects(space.id) },
+                        onClick = { onNavigateToSubjectDetail(summary.subject.id) },
                     )
                 }
             }
