@@ -41,9 +41,9 @@ private val ScoreStyle = TextStyle(
 )
 
 /**
- * Layar hasil kuis (S7): skor di tengah lembar putih dan tombol kembali ke kuis.
+ * Layar hasil kuis: skor di tengah lembar putih dan tombol kembali ke kuis.
  *
- * Catatan: riwayat percobaan (onLoadHistory) tidak ditampilkan karena desain S7 tidak memuatnya.
+ * Catatan: riwayat percobaan (onLoadHistory) tidak ditampilkan karena belum diperlukan.
  * Parameter tetap dipertahankan agar Route dan ViewModel tidak perlu diubah.
  */
 @Composable

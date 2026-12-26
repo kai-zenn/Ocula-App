@@ -52,7 +52,7 @@ private val TopicNumberStyle = TextStyle(
 )
 
 /**
- * Layar mata pelajaran (S3): daftar topik beserta materi dan kuisnya.
+ * Layar mata pelajaran: daftar topik beserta materi dan kuisnya.
  */
 @Composable
 fun StudentTopicsScreen(

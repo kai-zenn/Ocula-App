@@ -310,9 +310,10 @@ private fun NavGraphBuilder.teacherGraph(
             }
             val context = LocalContext.current
             val repository = (context.applicationContext as OculaApplication).container.teacherSpaceRepository
+            val contentRepository = (context.applicationContext as OculaApplication).container.teacherContentRepository
             val viewModel: TeacherSpaceDetailViewModel = viewModel(
                 key = route.spaceId,
-                factory = TeacherSpaceDetailViewModel.Factory(route.spaceId, repository),
+                factory = TeacherSpaceDetailViewModel.Factory(route.spaceId, repository, contentRepository),
             )
             TeacherSpaceDetailScreen(
                 viewModel = viewModel,

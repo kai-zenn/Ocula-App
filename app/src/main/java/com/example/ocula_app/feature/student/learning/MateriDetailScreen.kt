@@ -45,7 +45,7 @@ sealed class MateriBlock {
 }
 
 /**
- * Layar baca materi (S4): header solid, lembar putih berisi isi materi, lampiran, dan tombol selesai.
+ * Layar baca materi: header solid, lembar putih berisi isi materi, lampiran, dan tombol selesai.
  */
 @Composable
 fun MateriDetailScreen(
