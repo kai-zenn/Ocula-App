@@ -21,9 +21,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ocula_app.R
+import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.ui.components.AppButton
 import com.example.ocula_app.ui.components.AppButtonVariant
 import com.example.ocula_app.ui.components.OculaHeaderBackButton
@@ -32,6 +34,7 @@ import com.example.ocula_app.ui.components.OculaTextField
 import com.example.ocula_app.ui.components.OculaTextureSheetScreen
 import com.example.ocula_app.ui.theme.Error
 import com.example.ocula_app.ui.theme.OculaCaption
+import com.example.ocula_app.ui.theme.OculaTheme
 import com.example.ocula_app.ui.theme.OculaTitle
 
 /**
@@ -49,6 +52,34 @@ fun TeacherLoginScreen(
     val password by viewModel.password.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+
+    TeacherLoginContent(
+        email = email,
+        password = password,
+        isLoading = isLoading,
+        error = error,
+        onEmailChanged = viewModel::onEmailChanged,
+        onPasswordChanged = viewModel::onPasswordChanged,
+        onLogin = viewModel::login,
+        onNavigateBack = onNavigateBack,
+        onNavigateToRegister = onNavigateToRegister,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun TeacherLoginContent(
+    email: String,
+    password: String,
+    isLoading: Boolean,
+    error: AppError?,
+    onEmailChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    onLogin: () -> Unit,
+    onNavigateBack: () -> Unit,
+    onNavigateToRegister: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
     OculaTextureSheetScreen(
@@ -79,7 +110,7 @@ fun TeacherLoginScreen(
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             OculaTextField(
                 value = email,
-                onValueChange = { viewModel.onEmailChanged(it) },
+                onValueChange = onEmailChanged,
                 label = "Email",
                 placeholder = "Masukkan email",
                 enabled = !isLoading,
@@ -91,7 +122,7 @@ fun TeacherLoginScreen(
 
             OculaTextField(
                 value = password,
-                onValueChange = { viewModel.onPasswordChanged(it) },
+                onValueChange = onPasswordChanged,
                 label = "Kata sandi",
                 placeholder = "Masukkan kata sandi",
                 enabled = !isLoading,
@@ -121,7 +152,7 @@ fun TeacherLoginScreen(
 
             AppButton(
                 text = "Masuk",
-                onClick = { viewModel.login() },
+                onClick = onLogin,
                 enabled = !isLoading && email.isNotBlank() && password.isNotBlank(),
                 isLoading = isLoading,
             )
@@ -133,6 +164,24 @@ fun TeacherLoginScreen(
             variant = AppButtonVariant.SecondaryPrimary,
             enabled = !isLoading,
             minHeight = 48.dp,
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TeacherLoginScreenPreview() {
+    OculaTheme {
+        TeacherLoginContent(
+            email = "guru@ocula.app",
+            password = "password123",
+            isLoading = false,
+            error = null,
+            onEmailChanged = {},
+            onPasswordChanged = {},
+            onLogin = {},
+            onNavigateBack = {},
+            onNavigateToRegister = {},
         )
     }
 }

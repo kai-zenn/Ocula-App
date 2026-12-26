@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ocula_app.R
@@ -49,6 +50,7 @@ import com.example.ocula_app.ui.theme.Background
 import com.example.ocula_app.ui.theme.Error
 import com.example.ocula_app.ui.theme.LogoAccentWarm
 import com.example.ocula_app.ui.theme.Manrope
+import com.example.ocula_app.ui.theme.OculaTheme
 import com.example.ocula_app.ui.theme.Outline
 import com.example.ocula_app.ui.theme.PlusJakartaSans
 import com.example.ocula_app.ui.theme.Surface
@@ -491,5 +493,36 @@ private fun QuestionBottomBar(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentQuizScreenPreview() {
+    OculaTheme {
+        StudentQuizScreen(
+            uiState = StudentQuizUiState(
+                isLoadingQuiz = false,
+                quizVersion = StudentQuizVersion(
+                    id = "v1",
+                    quizId = "q1",
+                    versionNumber = 1,
+                    instructions = "Jawablah soal-soal berikut dengan teliti.",
+                    maxAttempts = 3,
+                    questions = emptyList(),
+                ),
+            ),
+            onBack = {},
+            onRetryLoad = {},
+            onStartAttempt = {},
+            onSelectOption = { _, _ -> },
+            onPreviousQuestion = {},
+            onNextQuestion = {},
+            onSubmitAttempt = {},
+            onDismissStartError = {},
+            onDismissSubmitError = {},
+            onConfirmQuit = {},
+            onDismissQuit = {},
+        )
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ocula_app.feature.student.room.RoomBodyStyle
@@ -232,4 +233,47 @@ private fun TopicItemCard(
             tint = RoomTextSecondary,
         )
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentTopicsScreenPreview() {
+    StudentTopicsScreen(
+        uiState = StudentTopicsUiState(
+            subjectTitle = "Aljabar",
+            sections = listOf(
+                TopicSection(
+                    topicId = "t1",
+                    title = "Operasi Bentuk Aljabar",
+                    materials = listOf(
+                        TopicMaterialRow(
+                            materialId = "m1",
+                            title = "Pengenalan Variabel dan Koefisien",
+                            isCompleted = true,
+                            isStarted = true,
+                        ),
+                        TopicMaterialRow(
+                            materialId = "m2",
+                            title = "Penjumlahan dan Pengurangan Aljabar",
+                            isCompleted = false,
+                            isStarted = true,
+                        ),
+                    ),
+                    quizzes = listOf(
+                        TopicQuizRow(
+                            quizId = "q1",
+                            publishedVersionId = "v1",
+                            title = "Kuis Operasi Aljabar Dasar",
+                            isDone = false,
+                            scoreText = null,
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        onBack = {},
+        onRetry = {},
+        onOpenMaterial = {},
+        onOpenQuiz = { _, _ -> },
+    )
 }

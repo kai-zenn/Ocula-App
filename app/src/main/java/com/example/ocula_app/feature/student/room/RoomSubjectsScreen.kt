@@ -1,5 +1,6 @@
 package com.example.ocula_app.feature.student.room
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,9 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.ocula_app.R
 
 /**
  * Layar detail ruang belajar dengan tiga tab navigasi (Materi, Kuis, Pengumuman).
@@ -133,13 +135,12 @@ private fun RoomSubjectCard(
                     .background(subject.panelColor),
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                Icon(
-                    imageVector = subject.icon,
+                Image(
+                    painter = painterResource(subject.illustrationRes),
                     contentDescription = null,
-                    tint = RoomPrimaryPressed,
                     modifier = Modifier
                         .padding(end = 16.dp)
-                        .size(64.dp),
+                        .size(72.dp),
                 )
             }
             Row(
@@ -234,7 +235,7 @@ private fun RoomSubjectsScreenMateriPreview() {
                 topicCount = 4,
                 quizCount = 2,
                 panelColor = RoomAccent2Soft,
-                icon = Icons.Outlined.MenuBook
+                illustrationRes = R.drawable.ill_mapel_matematika
             )
         ),
         quizzes = emptyList(),

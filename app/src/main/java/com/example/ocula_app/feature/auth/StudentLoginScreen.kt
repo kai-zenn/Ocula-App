@@ -50,6 +50,10 @@ import com.example.ocula_app.ui.theme.PrimaryPressed
 import com.example.ocula_app.ui.theme.Surface
 import com.example.ocula_app.ui.theme.TextPrimary
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.ocula_app.core.common.AppError
+import com.example.ocula_app.ui.theme.OculaTheme
+
 /** Panjang PIN siswa untuk autentikasi. */
 private const val PIN_LENGTH = 4
 
@@ -69,6 +73,36 @@ fun StudentLoginScreen(
     val pin by viewModel.pin.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+
+    StudentLoginContent(
+        studentCode = studentCode,
+        pin = pin,
+        isLoading = isLoading,
+        error = error,
+        onStudentCodeChanged = viewModel::onStudentCodeChanged,
+        onAppendPinDigit = viewModel::appendPinDigit,
+        onBackspacePin = viewModel::backspacePin,
+        onLogin = viewModel::login,
+        onNavigateBack = onNavigateBack,
+        onNavigateToRegister = onNavigateToRegister,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun StudentLoginContent(
+    studentCode: String,
+    pin: String,
+    isLoading: Boolean,
+    error: AppError?,
+    onStudentCodeChanged: (String) -> Unit,
+    onAppendPinDigit: (Char) -> Unit,
+    onBackspacePin: () -> Unit,
+    onLogin: () -> Unit,
+    onNavigateBack: () -> Unit,
+    onNavigateToRegister: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var localError by remember { mutableStateOf<String?>(null) }
 
     val shownError = localError ?: error?.let { formatAuthError(it) }
@@ -95,11 +129,22 @@ fun StudentLoginScreen(
     ) {
         Text(text = "Masuk sebagai pelajar", style = OculaTitle)
 
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ill_siswa),
+                contentDescription = null,
+                modifier = Modifier.size(96.dp),
+            )
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
             OculaTextField(
                 value = studentCode,
                 onValueChange = {
-                    viewModel.onStudentCodeChanged(it)
+                    onStudentCodeChanged(it)
                     localError = null
                 },
                 label = "ID pelajar",
@@ -131,12 +176,12 @@ fun StudentLoginScreen(
                 onDigitClick = { digit ->
                     localError = null
                     if (!isLoading && pin.length < PIN_LENGTH) {
-                        viewModel.appendPinDigit(digit)
+                        onAppendPinDigit(digit)
                     }
                 },
                 onBackspaceClick = {
                     localError = null
-                    viewModel.backspacePin()
+                    onBackspacePin()
                 },
                 enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth(),
@@ -159,7 +204,7 @@ fun StudentLoginScreen(
                     if (studentCode.isBlank()) {
                         localError = "Masukkan ID pelajar terlebih dahulu."
                     } else {
-                        viewModel.login()
+                        onLogin()
                     }
                 },
                 enabled = !isLoading && pin.length == PIN_LENGTH,
@@ -192,4 +237,42 @@ private fun PinDot(filled: Boolean) {
             .background(if (filled) Primary else Surface)
             .border(1.dp, if (filled) Primary else Outline, CircleShape),
     )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentLoginScreenPreview() {
+    OculaTheme {
+        StudentLoginContent(
+            studentCode = "SISWA123",
+            pin = "1234",
+            isLoading = false,
+            error = null,
+            onStudentCodeChanged = {},
+            onAppendPinDigit = {},
+            onBackspacePin = {},
+            onLogin = {},
+            onNavigateBack = {},
+            onNavigateToRegister = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentLoginScreenErrorPreview() {
+    OculaTheme {
+        StudentLoginContent(
+            studentCode = "SISWA123",
+            pin = "12",
+            isLoading = false,
+            error = AppError.Api(401, "UNAUTHORIZED", "ID Pelajar atau PIN salah."),
+            onStudentCodeChanged = {},
+            onAppendPinDigit = {},
+            onBackspacePin = {},
+            onLogin = {},
+            onNavigateBack = {},
+            onNavigateToRegister = {},
+        )
+    }
 }

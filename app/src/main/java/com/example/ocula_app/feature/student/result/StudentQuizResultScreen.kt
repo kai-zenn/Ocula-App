@@ -18,8 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ocula_app.domain.model.QuizAttemptResult
 import com.example.ocula_app.feature.student.room.RoomBodyStyle
 import com.example.ocula_app.feature.student.room.RoomEmptyState
 import com.example.ocula_app.feature.student.room.RoomLexend
@@ -29,6 +31,7 @@ import com.example.ocula_app.feature.student.room.RoomSheetScaffold
 import com.example.ocula_app.feature.student.room.RoomSolidHeader
 import com.example.ocula_app.feature.student.room.RoomTextPrimary
 import com.example.ocula_app.feature.student.room.RoomTextSecondary
+import java.math.BigDecimal
 
 private val ScoreStyle = TextStyle(
     fontFamily = RoomLexend,
@@ -123,4 +126,29 @@ fun StudentQuizResultScreen(
             },
         )
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentQuizResultScreenPreview() {
+    StudentQuizResultScreen(
+        uiState = StudentQuizResultUiState(
+            isLoadingDetail = false,
+            attemptResult = QuizAttemptResult(
+                id = "att1",
+                enrollmentId = "e1",
+                quizVersionId = "v1",
+                attemptNumber = 1,
+                clientAttemptId = "c1",
+                status = "SUBMITTED",
+                score = BigDecimal(85),
+                maxScore = BigDecimal(100),
+                startedAt = "",
+                submittedAt = "",
+            ),
+        ),
+        onNavigateToSubjects = {},
+        onLoadHistory = {},
+        onRetryDetail = {},
+    )
 }

@@ -35,10 +35,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ocula_app.domain.model.QuizStatus
 import com.example.ocula_app.domain.model.QuizVersionStatus
 import com.example.ocula_app.domain.model.TeacherQuizQuestion
+import com.example.ocula_app.ui.theme.OculaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -452,5 +454,36 @@ private fun QuestionCardItem(
                 )
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TeacherQuizEditorScreenPreview() {
+    OculaTheme {
+        TeacherQuizEditorScreen(
+            state = TeacherQuizEditorUiState(
+                isLoading = false,
+                titleInput = "Kuis Aljabar",
+                descInput = "Kuis pilihan ganda",
+            ),
+            onBackClick = {},
+            onTitleChanged = {},
+            onDescChanged = {},
+            onSaveQuizMetadata = {},
+            onUpdateQuizStatus = {},
+            onCreateVersionClick = {},
+            onSelectVersion = {},
+            onInstructionsChanged = {},
+            onMaxAttemptsChanged = {},
+            onSaveVersionSettings = {},
+            onQuestionTextChanged = {},
+            onOptionTextChanged = { _, _ -> },
+            onCorrectOptionSelected = {},
+            onAddQuestionClick = {},
+            onDeleteQuestionClick = {},
+            onPublishVersionClick = {},
+            onRetryClick = {},
+        )
     }
 }

@@ -54,6 +54,10 @@ import com.example.ocula_app.feature.student.room.RoomAccent2Soft
 import com.example.ocula_app.feature.student.room.RoomAccent3Soft
 import com.example.ocula_app.feature.student.room.RoomAccent5Soft
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.ocula_app.domain.model.ContentStatus
+import com.example.ocula_app.domain.model.Subject
+import com.example.ocula_app.ui.theme.OculaTheme
 
 /**
  * Layar detail ruang belajar: tiga tab navigasi (Materi, Kuis, Pengumuman) di bawah app bar.
@@ -78,18 +82,15 @@ fun StudentSubjectsScreen(
                 StudentRoomTab.KUIS -> RoomTab.KUIS
                 StudentRoomTab.PENGUMUMAN -> RoomTab.PENGUMUMAN
             },
-            subjects = uiState.subjects.mapIndexed { index, subject ->
+            subjects = uiState.subjects.map { subject ->
+                val tint = subjectTint(subject.title)
                 RoomSubjectUi(
                     id = subject.id,
                     name = subject.title,
                     topicCount = 1,
                     quizCount = 1,
-                    panelColor = when (index % 3) {
-                        0 -> RoomAccent2Soft
-                        1 -> RoomAccent3Soft
-                        else -> RoomAccent5Soft
-                    },
-                    icon = Icons.Outlined.MenuBook,
+                    panelColor = tint.soft,
+                    illustrationRes = subjectIllustrationRes(subject.title),
                 )
             },
             quizzes = uiState.quizItems.map { item ->
@@ -119,6 +120,46 @@ fun StudentSubjectsScreen(
                     onOpenQuiz(quizId, item.publishedVersionId)
                 }
             },
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentSubjectsScreenPreview() {
+    OculaTheme {
+        StudentSubjectsScreen(
+            uiState = StudentSubjectsUiState(
+                spaceName = "Matematika Kelas 10",
+                selectedTab = StudentRoomTab.MATERI,
+                subjects = listOf(
+                    Subject(
+                        id = "sub1",
+                        learningSpaceId = "s1",
+                        title = "Aljabar Dasar",
+                        description = "Persamaan dan Pertidaksamaan",
+                        status = ContentStatus.ACTIVE,
+                        position = 1,
+                        createdAt = "",
+                        updatedAt = "",
+                    ),
+                    Subject(
+                        id = "sub2",
+                        learningSpaceId = "s1",
+                        title = "Trigonometri",
+                        description = "Sinus, Cosinus, Tangen",
+                        status = ContentStatus.ACTIVE,
+                        position = 2,
+                        createdAt = "",
+                        updatedAt = "",
+                    ),
+                ),
+            ),
+            onBack = {},
+            onRetry = {},
+            onSelectTab = {},
+            onOpenSubject = {},
+            onOpenQuiz = { _, _ -> },
         )
     }
 }

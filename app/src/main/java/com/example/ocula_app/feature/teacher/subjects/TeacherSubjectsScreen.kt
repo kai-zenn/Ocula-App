@@ -30,12 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ocula_app.domain.model.ContentStatus
 import com.example.ocula_app.domain.model.Material
 import com.example.ocula_app.domain.model.Quiz
 import com.example.ocula_app.domain.model.Subject
 import com.example.ocula_app.domain.model.Topic
+import com.example.ocula_app.ui.theme.OculaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -445,5 +447,47 @@ private fun TopicItemRow(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TeacherSubjectsScreenPreview() {
+    OculaTheme {
+        TeacherSubjectsScreen(
+            state = TeacherSubjectsUiState(
+                isLoading = false,
+                subjects = listOf(
+                    Subject(
+                        id = "sub1",
+                        learningSpaceId = "s1",
+                        title = "Matematika Wajib",
+                        description = "Materi Kelas 10",
+                        status = ContentStatus.ACTIVE,
+                        position = 1,
+                        createdAt = "",
+                        updatedAt = "",
+                    ),
+                ),
+            ),
+            onBackClick = {},
+            onAddSubjectClick = {},
+            onEditSubjectClick = {},
+            onToggleSubjectArchive = {},
+            onDismissSubjectDialog = {},
+            onSubjectTitleChanged = {},
+            onSubjectDescChanged = {},
+            onSubmitSubject = {},
+            onAddTopicClick = {},
+            onEditTopicClick = {},
+            onToggleTopicArchive = {},
+            onDismissTopicDialog = {},
+            onTopicTitleChanged = {},
+            onTopicDescChanged = {},
+            onSubmitTopic = {},
+            onMaterialClick = { _, _ -> },
+            onQuizClick = { _, _ -> },
+            onRetryClick = {},
+        )
     }
 }

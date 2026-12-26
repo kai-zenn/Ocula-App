@@ -1,5 +1,6 @@
 package com.example.ocula_app.feature.student.profile
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,9 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,10 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ocula_app.R
 import com.example.ocula_app.ui.components.AppButton
 import com.example.ocula_app.ui.components.AppButtonVariant
 import com.example.ocula_app.ui.components.OculaConfirmDialog
@@ -35,6 +36,7 @@ import com.example.ocula_app.ui.components.StudentBottomBar
 import com.example.ocula_app.ui.components.StudentRootTab
 import com.example.ocula_app.ui.theme.Background
 import com.example.ocula_app.ui.theme.Manrope
+import com.example.ocula_app.ui.theme.OculaTheme
 import com.example.ocula_app.ui.theme.PlusJakartaSans
 import com.example.ocula_app.ui.theme.PrimarySoft
 import com.example.ocula_app.ui.theme.PrimaryPressed
@@ -80,11 +82,10 @@ fun StudentProfileScreen(
                     .background(PrimarySoft),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Person,
+                Image(
+                    painter = painterResource(R.drawable.ill_akun),
                     contentDescription = null,
-                    tint = PrimaryPressed,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(96.dp),
                 )
             }
 
@@ -126,6 +127,18 @@ fun StudentProfileScreen(
                 onLogout()
             },
             onDismiss = { showLogoutDialog = false },
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentProfileScreenPreview() {
+    OculaTheme {
+        StudentProfileScreen(
+            displayName = "Ahmad Siswa",
+            onNavigateToRuang = {},
+            onLogout = {},
         )
     }
 }

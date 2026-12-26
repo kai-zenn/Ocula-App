@@ -53,6 +53,12 @@ import com.example.ocula_app.ui.theme.Surface
 import com.example.ocula_app.ui.theme.TextPrimary
 import com.example.ocula_app.ui.theme.TextSecondary
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.ocula_app.domain.model.StudentEnrollment
+import com.example.ocula_app.domain.model.StudentEnrollmentStatus
+import com.example.ocula_app.domain.model.StudentLearningSpace
+import com.example.ocula_app.domain.model.StudentSpaceStatus
+import com.example.ocula_app.ui.theme.OculaTheme
 
 /**
  * Layar beranda ruang saya: header bertekstur dengan logo dan judul, daftar ruang sebagai kartu,
@@ -219,6 +225,93 @@ private fun StudentEmptyRooms(onJoin: () -> Unit) {
             text = "Gabung ruang",
             onClick = onJoin,
             minHeight = 56.dp,
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentHomeScreenPreview() {
+    val sampleSpace1 = StudentSpaceItem(
+        space = StudentLearningSpace(
+            id = "s1",
+            teacherAccountId = "t1",
+            name = "Matematika Kelas 10",
+            description = "Ruang belajar Matematika Semester 1",
+            status = StudentSpaceStatus.ACTIVE,
+            createdAt = "",
+            updatedAt = "",
+        ),
+        enrollment = StudentEnrollment(
+            id = "e1",
+            learningSpaceId = "s1",
+            studentAccountId = "st1",
+            joinCodeId = null,
+            status = StudentEnrollmentStatus.ACTIVE,
+            joinedAt = "",
+            endedAt = null,
+            createdAt = "",
+        ),
+    )
+    val sampleSpace2 = StudentSpaceItem(
+        space = StudentLearningSpace(
+            id = "s2",
+            teacherAccountId = "t1",
+            name = "Fisika Dasar",
+            description = "Materi dan kuis Fisika Mekanika",
+            status = StudentSpaceStatus.ACTIVE,
+            createdAt = "",
+            updatedAt = "",
+        ),
+        enrollment = StudentEnrollment(
+            id = "e2",
+            learningSpaceId = "s2",
+            studentAccountId = "st1",
+            joinCodeId = null,
+            status = StudentEnrollmentStatus.ACTIVE,
+            joinedAt = "",
+            endedAt = null,
+            createdAt = "",
+        ),
+    )
+
+    OculaTheme {
+        StudentHomeScreen(
+            uiState = StudentHomeUiState(
+                isLoading = false,
+                spacesWithEnrollment = listOf(sampleSpace1, sampleSpace2),
+            ),
+            showJoinSheet = false,
+            onRefresh = {},
+            onOpenJoinSheet = {},
+            onDismissJoinSheet = {},
+            onJoinCodeChanged = {},
+            onJoinSubmit = {},
+            onOpenSpace = { _, _ -> },
+            onDismissError = {},
+            onNavigateToProfile = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentHomeScreenEmptyPreview() {
+    OculaTheme {
+        StudentHomeScreen(
+            uiState = StudentHomeUiState(
+                isLoading = false,
+                spacesWithEnrollment = emptyList(),
+            ),
+            showJoinSheet = false,
+            onRefresh = {},
+            onOpenJoinSheet = {},
+            onDismissJoinSheet = {},
+            onJoinCodeChanged = {},
+            onJoinSubmit = {},
+            onOpenSpace = { _, _ -> },
+            onDismissError = {},
+            onNavigateToProfile = {},
         )
     }
 }

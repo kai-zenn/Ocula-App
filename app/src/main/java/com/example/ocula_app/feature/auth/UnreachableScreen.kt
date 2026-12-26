@@ -22,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.ocula_app.ui.theme.OculaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,5 +91,16 @@ fun UnreachableScreen(
                 Text("Kembali ke Pilih Peran")
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun UnreachableScreenPreview() {
+    OculaTheme {
+        UnreachableScreen(
+            onRestoreRetry = {},
+            onNavigateToRoleSelection = {},
+        )
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ocula_app.R
@@ -41,6 +42,7 @@ import com.example.ocula_app.ui.theme.Error
 import com.example.ocula_app.ui.theme.ErrorSoft
 import com.example.ocula_app.ui.theme.OculaBody
 import com.example.ocula_app.ui.theme.OculaSection
+import com.example.ocula_app.ui.theme.OculaTheme
 import com.example.ocula_app.ui.theme.Outline
 import com.example.ocula_app.ui.theme.Primary
 import com.example.ocula_app.ui.theme.PrimaryPressed
@@ -189,5 +191,19 @@ private fun RoleCard(
                     .size(24.dp),
             )
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RoleSelectionScreenPreview() {
+    OculaTheme {
+        RoleSelectionScreen(
+            signOutReason = SignOutReason.NONE,
+            onNavigateToTeacherLogin = {},
+            onNavigateToTeacherRegister = {},
+            onNavigateToStudentLogin = {},
+            onNavigateToStudentRegister = {},
+        )
     }
 }

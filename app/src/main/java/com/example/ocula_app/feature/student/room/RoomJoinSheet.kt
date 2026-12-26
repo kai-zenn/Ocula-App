@@ -1,5 +1,6 @@
 package com.example.ocula_app.feature.student.room
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -14,10 +15,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.ocula_app.R
 
 private val JoinPrimaryPressed = Color(0xFF0A6E66)
 private val JoinPrimary = Color(0xFF0E8A7F)
@@ -83,6 +86,18 @@ fun RoomJoinSheetContent(
             fontSize = 18.sp,
             lineHeight = 28.sp
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ill_kode_gabung),
+                contentDescription = null,
+                modifier = Modifier.size(96.dp),
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
         Text(

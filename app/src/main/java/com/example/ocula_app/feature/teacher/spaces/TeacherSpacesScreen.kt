@@ -33,12 +33,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.core.common.UiState
 import com.example.ocula_app.domain.model.LearningSpace
 import com.example.ocula_app.domain.model.SpaceStatus
+import com.example.ocula_app.ui.theme.OculaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +54,30 @@ fun TeacherSpacesScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
 
+    TeacherSpacesContent(
+        uiState = uiState,
+        filter = filter,
+        onSetFilter = viewModel::setFilter,
+        onNavigateBack = onNavigateBack,
+        onNavigateToDetail = onNavigateToDetail,
+        onNavigateToEdit = onNavigateToEdit,
+        onReload = viewModel::loadSpaces,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TeacherSpacesContent(
+    uiState: UiState<List<LearningSpace>>,
+    filter: SpaceFilter,
+    onSetFilter: (SpaceFilter) -> Unit,
+    onNavigateBack: () -> Unit,
+    onNavigateToDetail: (String) -> Unit,
+    onNavigateToEdit: (String?) -> Unit,
+    onReload: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -93,17 +119,17 @@ fun TeacherSpacesScreen(
             ) {
                 FilterChip(
                     selected = filter == SpaceFilter.ALL,
-                    onClick = { viewModel.setFilter(SpaceFilter.ALL) },
+                    onClick = { onSetFilter(SpaceFilter.ALL) },
                     label = { Text("Semua") },
                 )
                 FilterChip(
                     selected = filter == SpaceFilter.ACTIVE,
-                    onClick = { viewModel.setFilter(SpaceFilter.ACTIVE) },
+                    onClick = { onSetFilter(SpaceFilter.ACTIVE) },
                     label = { Text("Aktif") },
                 )
                 FilterChip(
                     selected = filter == SpaceFilter.ARCHIVED,
-                    onClick = { viewModel.setFilter(SpaceFilter.ARCHIVED) },
+                    onClick = { onSetFilter(SpaceFilter.ARCHIVED) },
                     label = { Text("Arsip") },
                 )
             }
@@ -152,7 +178,7 @@ fun TeacherSpacesScreen(
                                 color = MaterialTheme.colorScheme.error,
                             )
                             Spacer(modifier = Modifier.height(12.dp))
-                            OutlinedButton(onClick = { viewModel.loadSpaces() }) {
+                            OutlinedButton(onClick = onReload) {
                                 Text("Coba Lagi")
                             }
                         }
@@ -174,6 +200,34 @@ fun TeacherSpacesScreen(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TeacherSpacesScreenPreview() {
+    OculaTheme {
+        TeacherSpacesContent(
+            uiState = UiState.Content(
+                listOf(
+                    LearningSpace(
+                        id = "s1",
+                        teacherAccountId = "t1",
+                        name = "Matematika Kelas 10",
+                        description = "Ruang belajar matematika wajib",
+                        status = SpaceStatus.ACTIVE,
+                        createdAt = "",
+                        updatedAt = "",
+                    ),
+                )
+            ),
+            filter = SpaceFilter.ALL,
+            onSetFilter = {},
+            onNavigateBack = {},
+            onNavigateToDetail = {},
+            onNavigateToEdit = {},
+            onReload = {},
+        )
     }
 }
 

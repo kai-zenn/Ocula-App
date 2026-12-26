@@ -21,9 +21,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ocula_app.R
+import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.ui.components.AppButton
 import com.example.ocula_app.ui.components.AppButtonVariant
 import com.example.ocula_app.ui.components.OculaHeaderBackButton
@@ -32,6 +34,7 @@ import com.example.ocula_app.ui.components.OculaTextField
 import com.example.ocula_app.ui.components.OculaTextureSheetScreen
 import com.example.ocula_app.ui.theme.Error
 import com.example.ocula_app.ui.theme.OculaCaption
+import com.example.ocula_app.ui.theme.OculaTheme
 import com.example.ocula_app.ui.theme.OculaTitle
 
 /**
@@ -52,6 +55,44 @@ fun TeacherRegisterScreen(
     val passwordError by viewModel.passwordError.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+
+    TeacherRegisterContent(
+        displayName = displayName,
+        email = email,
+        password = password,
+        displayNameError = displayNameError,
+        emailError = emailError,
+        passwordError = passwordError,
+        isLoading = isLoading,
+        error = error,
+        onDisplayNameChanged = viewModel::onDisplayNameChanged,
+        onEmailChanged = viewModel::onEmailChanged,
+        onPasswordChanged = viewModel::onPasswordChanged,
+        onRegister = viewModel::register,
+        onNavigateBack = onNavigateBack,
+        onNavigateToLogin = onNavigateToLogin,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun TeacherRegisterContent(
+    displayName: String,
+    email: String,
+    password: String,
+    displayNameError: String?,
+    emailError: String?,
+    passwordError: String?,
+    isLoading: Boolean,
+    error: AppError?,
+    onDisplayNameChanged: (String) -> Unit,
+    onEmailChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    onRegister: () -> Unit,
+    onNavigateBack: () -> Unit,
+    onNavigateToLogin: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
 
     OculaTextureSheetScreen(
@@ -82,7 +123,7 @@ fun TeacherRegisterScreen(
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             OculaTextField(
                 value = displayName,
-                onValueChange = { viewModel.onDisplayNameChanged(it) },
+                onValueChange = onDisplayNameChanged,
                 label = "Nama tampilan",
                 placeholder = "Masukkan nama",
                 enabled = !isLoading,
@@ -96,7 +137,7 @@ fun TeacherRegisterScreen(
 
             OculaTextField(
                 value = email,
-                onValueChange = { viewModel.onEmailChanged(it) },
+                onValueChange = onEmailChanged,
                 label = "Email",
                 placeholder = "Masukkan email",
                 enabled = !isLoading,
@@ -110,7 +151,7 @@ fun TeacherRegisterScreen(
 
             OculaTextField(
                 value = password,
-                onValueChange = { viewModel.onPasswordChanged(it) },
+                onValueChange = onPasswordChanged,
                 label = "Kata sandi",
                 placeholder = "Masukkan kata sandi",
                 enabled = !isLoading,
@@ -142,7 +183,7 @@ fun TeacherRegisterScreen(
 
             AppButton(
                 text = "Buat akun",
-                onClick = { viewModel.register() },
+                onClick = onRegister,
                 enabled = !isLoading,
                 isLoading = isLoading,
             )
@@ -154,6 +195,29 @@ fun TeacherRegisterScreen(
             variant = AppButtonVariant.SecondaryPrimary,
             enabled = !isLoading,
             minHeight = 48.dp,
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TeacherRegisterScreenPreview() {
+    OculaTheme {
+        TeacherRegisterContent(
+            displayName = "Bapak Guru",
+            email = "guru@ocula.app",
+            password = "password123",
+            displayNameError = null,
+            emailError = null,
+            passwordError = null,
+            isLoading = false,
+            error = null,
+            onDisplayNameChanged = {},
+            onEmailChanged = {},
+            onPasswordChanged = {},
+            onRegister = {},
+            onNavigateBack = {},
+            onNavigateToLogin = {},
         )
     }
 }

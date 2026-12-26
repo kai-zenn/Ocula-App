@@ -32,10 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ocula_app.data.remote.content.formatFileSize
 import com.example.ocula_app.domain.model.MaterialAttachment
 import com.example.ocula_app.domain.model.PublicationStatus
+import com.example.ocula_app.ui.theme.OculaTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -424,6 +426,30 @@ private fun PublicationStatusBadge(
             },
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TeacherMaterialEditorScreenPreview() {
+    OculaTheme {
+        TeacherMaterialEditorScreen(
+            state = TeacherMaterialEditorUiState(
+                isLoading = false,
+                titleInput = "Pengenalan Aljabar",
+                descInput = "Materi dasar aljabar untuk kelas 10",
+                contentTextInput = "Isi materi pembelajaran aljabar...",
+                publicationStatus = PublicationStatus.DRAFT,
+            ),
+            onBackClick = {},
+            onTitleChanged = {},
+            onDescChanged = {},
+            onContentTextChanged = {},
+            onSaveClick = {},
+            onPublishClick = {},
+            onArchiveClick = {},
+            onRetryClick = {},
         )
     }
 }

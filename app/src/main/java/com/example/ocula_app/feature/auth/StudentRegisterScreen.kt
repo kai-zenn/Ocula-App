@@ -31,6 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.ocula_app.core.common.AppError
+import com.example.ocula_app.ui.theme.OculaTheme
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentRegisterScreen(
@@ -49,6 +53,52 @@ fun StudentRegisterScreen(
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
 
+    StudentRegisterContent(
+        displayName = displayName,
+        studentCode = studentCode,
+        pin = pin,
+        displayNameError = displayNameError,
+        studentCodeError = studentCodeError,
+        pinError = pinError,
+        isLoading = isLoading,
+        error = error,
+        onDisplayNameChanged = viewModel::onDisplayNameChanged,
+        onStudentCodeChanged = viewModel::onStudentCodeChanged,
+        onPinChanged = viewModel::onPinChanged,
+        onAppendPinDigit = viewModel::appendPinDigit,
+        onBackspacePin = viewModel::backspacePin,
+        onClearPin = viewModel::clearPin,
+        onRegister = viewModel::register,
+        onNavigateBack = onNavigateBack,
+        onNavigateToLogin = onNavigateToLogin,
+        onUseTouch = onUseTouch,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StudentRegisterContent(
+    displayName: String,
+    studentCode: String,
+    pin: String,
+    displayNameError: String?,
+    studentCodeError: String?,
+    pinError: String?,
+    isLoading: Boolean,
+    error: AppError?,
+    onDisplayNameChanged: (String) -> Unit,
+    onStudentCodeChanged: (String) -> Unit,
+    onPinChanged: (String) -> Unit,
+    onAppendPinDigit: (Char) -> Unit,
+    onBackspacePin: () -> Unit,
+    onClearPin: () -> Unit,
+    onRegister: () -> Unit,
+    onNavigateBack: () -> Unit,
+    onNavigateToLogin: () -> Unit,
+    onUseTouch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -89,7 +139,7 @@ fun StudentRegisterScreen(
         ) {
             OutlinedTextField(
                 value = displayName,
-                onValueChange = { viewModel.onDisplayNameChanged(it) },
+                onValueChange = onDisplayNameChanged,
                 label = { Text("Nama Lengkap / Tampilan") },
                 enabled = !isLoading,
                 supportingText = { displayNameError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
@@ -100,7 +150,7 @@ fun StudentRegisterScreen(
 
             OutlinedTextField(
                 value = studentCode,
-                onValueChange = { viewModel.onStudentCodeChanged(it) },
+                onValueChange = onStudentCodeChanged,
                 label = { Text("Kode Siswa") },
                 enabled = !isLoading,
                 supportingText = { studentCodeError?.let { Text(it, color = MaterialTheme.colorScheme.error) } ?: Text("Bebas (huruf besar & angka, maks. 40)") },
@@ -111,7 +161,7 @@ fun StudentRegisterScreen(
 
             OutlinedTextField(
                 value = pin,
-                onValueChange = { viewModel.onPinChanged(it) },
+                onValueChange = onPinChanged,
                 label = { Text("PIN (4-8 Angka)") },
                 enabled = !isLoading,
                 supportingText = { pinError?.let { Text(it, color = MaterialTheme.colorScheme.error) } },
@@ -124,7 +174,7 @@ fun StudentRegisterScreen(
 
             if (error != null) {
                 Text(
-                    text = formatAuthError(error!!),
+                    text = formatAuthError(error),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -132,16 +182,16 @@ fun StudentRegisterScreen(
 
             // Keypad numerik besar ramah aksesibilitas
             AccessibleNumericKeypad(
-                onDigitClick = { viewModel.appendPinDigit(it) },
-                onBackspaceClick = { viewModel.backspacePin() },
-                onClearClick = { viewModel.clearPin() },
+                onDigitClick = onAppendPinDigit,
+                onBackspaceClick = onBackspacePin,
+                onClearClick = onClearPin,
                 enabled = !isLoading,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Button(
-                onClick = { viewModel.register() },
+                onClick = onRegister,
                 enabled = !isLoading && displayName.isNotBlank() && studentCode.isNotBlank() && pin.length in 4..8,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -168,5 +218,32 @@ fun StudentRegisterScreen(
                 Text("Sudah punya akun? Masuk Siswa")
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StudentRegisterScreenPreview() {
+    OculaTheme {
+        StudentRegisterContent(
+            displayName = "Budi Santoso",
+            studentCode = "SISWA123",
+            pin = "1234",
+            displayNameError = null,
+            studentCodeError = null,
+            pinError = null,
+            isLoading = false,
+            error = null,
+            onDisplayNameChanged = {},
+            onStudentCodeChanged = {},
+            onPinChanged = {},
+            onAppendPinDigit = {},
+            onBackspacePin = {},
+            onClearPin = {},
+            onRegister = {},
+            onNavigateBack = {},
+            onNavigateToLogin = {},
+            onUseTouch = {},
+        )
     }
 }
