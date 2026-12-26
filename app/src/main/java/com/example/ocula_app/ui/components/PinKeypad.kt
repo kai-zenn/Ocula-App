@@ -34,8 +34,8 @@ import com.example.ocula_app.ui.theme.Surface
 import com.example.ocula_app.ui.theme.TextPrimary
 
 /**
- * Keypad PIN gaya Stitch: 3×4, tombol 80dp radius 16, jarak 24dp.
- * Tombol yang ditekan berubah ke Primary Soft.
+ * Keypad PIN numerik: susunan 3×4 dengan tombol berukuran 80dp dan sudut melengkung 16dp.
+ * Tombol yang ditekan secara visual berubah warna secara responsif.
  */
 @Composable
 fun OculaPinKeypad(

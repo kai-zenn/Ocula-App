@@ -5,7 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Gaya teks dari token Stitch: display, title, section, label, body, caption, dan varian student-*.
+// Gaya teks tema Ocula: display, title, section, label, body, caption, dan varian student.
 
 val OculaDisplayOnTexture = TextStyle(
     fontFamily = PlusJakartaSans,

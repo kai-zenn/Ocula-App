@@ -49,9 +49,8 @@ import com.example.ocula_app.ui.theme.Primary
 import com.example.ocula_app.ui.theme.Surface
 
 /**
- * Layout Stitch untuk layar auth dan Ruang saya:
- * header bertekstur Primary (tinggi [headerHeight] di bawah status bar), judul display putih,
- * lalu panel Surface dengan sudut atas 24dp yang menumpuk 24dp di atas header.
+ * Layout kerangka layar bertekstur:
+ * header berwarna utama bertekstur, diikuti oleh panel lembar putih dengan sudut melengkung 24dp yang menumpuk di atas header.
  */
 @Composable
 fun OculaTextureSheetScreen(

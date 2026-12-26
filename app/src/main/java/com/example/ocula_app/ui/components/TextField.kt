@@ -42,8 +42,7 @@ import com.example.ocula_app.ui.theme.Surface
 import com.example.ocula_app.ui.theme.TextSecondary
 
 /**
- * Field teks gaya Stitch: label di atas, kotak 56dp radius 14, border 1dp Outline,
- * fokus 2dp Primary, galat 2dp Error. [supportingText] tampil di bawah field.
+ * Komponen bidang teks input: label di atas, sudut melengkung 14dp, serta penanganan status fokus dan galat.
  */
 @Composable
 fun OculaTextField(

@@ -37,8 +37,8 @@ import com.example.ocula_app.ui.theme.TextSecondary
 enum class StudentRootTab { RUANG, PROFIL }
 
 /**
- * Bottom bar Stitch: setinggi 80dp, latar Surface, garis atas 1dp Border, dua kolom sama lebar.
- * Tab aktif memakai ikon isi dan warna PrimaryPressed; tab tidak aktif memakai ikon garis.
+ * Bottom navigation bar siswa: setinggi 80dp dengan dua tab navigasi utama (Ruang Saya dan Profil).
+ * Tab aktif menggunakan warna penekanan utama dan ikon terisi.
  */
 @Composable
 fun StudentBottomBar(
