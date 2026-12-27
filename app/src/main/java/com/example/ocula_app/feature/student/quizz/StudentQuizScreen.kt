@@ -38,6 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ocula_app.R
 import com.example.ocula_app.domain.model.StudentQuizVersion
+import androidx.compose.ui.geometry.Rect
+import com.example.ocula_app.core.gaze.source.GazeSource
+import com.example.ocula_app.core.gaze.ui.GazeDwellSelection
+import com.example.ocula_app.core.gaze.ui.GazeInputHost
 import com.example.ocula_app.ui.components.AppButton
 import com.example.ocula_app.ui.components.AppButtonVariant
 import com.example.ocula_app.ui.components.OculaConfirmDialog
@@ -83,6 +87,7 @@ fun StudentQuizScreen(
     onDismissSubmitError: () -> Unit,
     onConfirmQuit: () -> Unit,
     onDismissQuit: () -> Unit,
+    gazeSource: GazeSource? = null,
     modifier: Modifier = Modifier,
 ) {
     val version = uiState.quizVersion
@@ -141,33 +146,51 @@ fun StudentQuizScreen(
                     optionKeys.getOrNull(optIndex)
                 }
 
-                RoomQuestionScreen(
-                    quizTitle = "Kuis",
-                    questionNumber = index + 1,
-                    totalQuestions = total,
-                    questionText = currentQuestion?.promptText ?: "",
-                    options = options,
-                    selectedKey = selectedKey,
-                    showExitDialog = uiState.showQuitDialog,
-                    onBack = onBack,
-                    onCloseRequest = onBack,
-                    onSelectOption = { key ->
-                        val optIndex = optionKeys.indexOf(key)
-                        val opt = currentQuestion?.options?.sortedBy { it.position }?.getOrNull(optIndex)
-                        if (opt != null && currentQuestion != null) {
-                            onSelectOption(currentQuestion.id, opt.id)
+                val selectByKey: (String) -> Unit = { key ->
+                    val optIndex = optionKeys.indexOf(key)
+                    val opt = currentQuestion?.options?.sortedBy { it.position }?.getOrNull(optIndex)
+                    if (opt != null && currentQuestion != null) {
+                        onSelectOption(currentQuestion.id, opt.id)
+                    }
+                }
+                val onNextClick: () -> Unit = {
+                    if (index >= total - 1) onSubmitAttempt() else onNextQuestion()
+                }
+
+                @Composable
+                fun QuestionScreen(onOptionBounds: ((String, Rect) -> Unit)?) {
+                    RoomQuestionScreen(
+                        quizTitle = "Kuis",
+                        questionNumber = index + 1,
+                        totalQuestions = total,
+                        questionText = currentQuestion?.promptText ?: "",
+                        options = options,
+                        selectedKey = selectedKey,
+                        showExitDialog = uiState.showQuitDialog,
+                        onBack = onBack,
+                        onCloseRequest = onBack,
+                        onSelectOption = selectByKey,
+                        onNext = onNextClick,
+                        onDismissExit = onDismissQuit,
+                        onConfirmExit = onConfirmQuit,
+                        onOptionBoundsChanged = onOptionBounds,
+                    )
+                }
+
+                if (gazeSource == null) {
+                    QuestionScreen(onOptionBounds = null)
+                } else {
+                    GazeInputHost(source = gazeSource) {
+                        GazeDwellSelection(
+                            source = gazeSource,
+                            targetKeys = options.map { it.key },
+                            enabled = !uiState.isSubmitting && !uiState.showQuitDialog,
+                            onTriggered = selectByKey,
+                        ) { onBounds ->
+                            QuestionScreen(onOptionBounds = onBounds)
                         }
-                    },
-                    onNext = {
-                        if (index >= total - 1) {
-                            onSubmitAttempt()
-                        } else {
-                            onNextQuestion()
-                        }
-                    },
-                    onDismissExit = onDismissQuit,
-                    onConfirmExit = onConfirmQuit,
-                )
+                    }
+                }
             }
         }
     }

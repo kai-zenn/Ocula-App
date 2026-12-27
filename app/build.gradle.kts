@@ -1,9 +1,22 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
 }
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) {
+        f.inputStream().use { stream ->
+            load(stream)
+        }
+    }
+}
+val eyedidLicenseKey: String = localProps.getProperty("EYEDID_LICENSE_KEY") ?: ""
+val gazeSourceName: String = (project.findProperty("GAZE_SOURCE") as String?) ?: "eyedid"
 
 android {
     namespace = "com.example.ocula_app"
@@ -17,6 +30,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "EYEDID_LICENSE_KEY", "\"$eyedidLicenseKey\"")
+        buildConfigField("String", "GAZE_SOURCE", "\"$gazeSourceName\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -91,4 +106,7 @@ dependencies {
 
     // Image loading (optional)
     implementation(libs.coil.compose)
+
+    // Eye tracking
+    implementation(libs.eyedid.gazetracker)
 }

@@ -11,6 +11,11 @@ import com.example.ocula_app.core.network.RequestIdInterceptor
 import com.example.ocula_app.core.network.SessionEventSink
 import com.example.ocula_app.core.network.TokenAuthenticator
 import com.example.ocula_app.core.network.TokenHolder
+import com.example.ocula_app.core.gaze.source.EyedidGazeSource
+import com.example.ocula_app.core.gaze.source.GazeConfig
+import com.example.ocula_app.core.gaze.source.GazeSource
+import com.example.ocula_app.core.gaze.source.GazeSourceType
+import com.example.ocula_app.core.gaze.source.MockGazeSource
 import com.example.ocula_app.data.local.session.AndroidKeystoreSessionCrypto
 import com.example.ocula_app.data.local.session.EncryptedSessionStore
 import com.example.ocula_app.data.local.session.JsonSessionSerializer
@@ -155,6 +160,14 @@ class AppContainer(
     }
     val materialAttachmentApi: MaterialAttachmentApi by lazy {
         apiRetrofit.create()
+    }
+
+    // 4b. Sumber gaze (pilih di GazeConfig: eyedid atau mock)
+    val gazeSource: GazeSource by lazy {
+        when (GazeConfig.sourceType) {
+            GazeSourceType.EYEDID -> EyedidGazeSource(appContext, GazeConfig.eyedidLicenseKey)
+            GazeSourceType.MOCK -> MockGazeSource()
+        }
     }
 
     // 5. Repositories

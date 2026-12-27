@@ -28,6 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,6 +55,7 @@ internal fun RoomQuestionScreen(
     onNext: () -> Unit,
     onDismissExit: () -> Unit,
     onConfirmExit: () -> Unit,
+    onOptionBoundsChanged: ((key: String, bounds: Rect) -> Unit)? = null,
 ) {
     val isLastQuestion = questionNumber >= totalQuestions
 
@@ -97,6 +101,7 @@ internal fun RoomQuestionScreen(
                         option = option,
                         selected = option.key == selectedKey,
                         onClick = { onSelectOption(option.key) },
+                        onBoundsChanged = { bounds -> onOptionBoundsChanged?.invoke(option.key, bounds) },
                     )
                 }
             }
@@ -162,12 +167,14 @@ private fun RoomOptionRow(
     option: RoomOptionUi,
     selected: Boolean,
     onClick: () -> Unit,
+    onBoundsChanged: (Rect) -> Unit = {},
 ) {
     Surface(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 80.dp),
+            .heightIn(min = 80.dp)
+            .onGloballyPositioned { onBoundsChanged(it.boundsInWindow()) },
         shape = RoundedCornerShape(16.dp),
         color = if (selected) RoomPrimarySoft else Color.White,
         border = BorderStroke(
