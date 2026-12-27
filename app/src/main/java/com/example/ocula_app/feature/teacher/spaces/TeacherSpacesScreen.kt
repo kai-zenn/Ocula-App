@@ -56,6 +56,8 @@ import com.example.ocula_app.core.common.UiState
 import com.example.ocula_app.domain.model.LearningSpace
 import com.example.ocula_app.domain.model.SpaceStatus
 import com.example.ocula_app.ui.components.OculaTextureSheetScreen
+import com.example.ocula_app.ui.components.TeacherBottomBar
+import com.example.ocula_app.ui.components.TeacherTab
 import com.example.ocula_app.ui.theme.Disabled
 import com.example.ocula_app.ui.theme.Error
 import com.example.ocula_app.ui.theme.Manrope
@@ -95,6 +97,7 @@ fun TeacherSpacesScreen(
     onNavigateBack: () -> Unit,
     onNavigateToDetail: (String) -> Unit,
     onNavigateToEdit: (String?) -> Unit,
+    onNavigateToProfile: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // onNavigateBack dan onNavigateToEdit tidak dipakai langsung (tab utama, pembuatan lewat sheet).
@@ -112,6 +115,7 @@ fun TeacherSpacesScreen(
         onNavigateToDetail = onNavigateToDetail,
         onReload = viewModel::loadSpaces,
         onCreateSpace = viewModel::createSpace,
+        onNavigateToProfile = onNavigateToProfile,
         modifier = modifier,
     )
 }
@@ -126,12 +130,20 @@ private fun TeacherSpacesContent(
     onNavigateToDetail: (String) -> Unit,
     onReload: () -> Unit,
     onCreateSpace: (String, () -> Unit) -> Unit,
+    onNavigateToProfile: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showCreateSheet by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
+        bottomBar = {
+            TeacherBottomBar(
+                selected = TeacherTab.RUANG,
+                onRuangClick = {},
+                onProfilClick = onNavigateToProfile,
+            )
+        },
         floatingActionButton = {
             if (uiState is UiState.Content) {
                 ExtendedFloatingActionButton(

@@ -46,6 +46,9 @@ sealed interface OculaRoute {
     data object TeacherSpaces : OculaRoute
 
     @Serializable
+    data object TeacherProfile : OculaRoute
+
+    @Serializable
     data class TeacherSpaceEdit(val spaceId: String? = null) : OculaRoute
 
     @Serializable

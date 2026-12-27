@@ -60,6 +60,7 @@ import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectsRoute
 import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectsViewModel
 import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectDetailScreen
 import com.example.ocula_app.feature.teacher.subjects.TeacherSubjectDetailViewModel
+import com.example.ocula_app.feature.teacher.profile.TeacherProfileScreen
 import com.example.ocula_app.feature.teacher.topics.TeacherTopicDetailScreen
 import com.example.ocula_app.feature.teacher.topics.TeacherTopicDetailViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -139,6 +140,8 @@ fun OculaNavHost(
                         teacherGraph(
                             navController = navController,
                             onLogout = onLogout,
+                            teacherName = (sessionState as? SessionState.SignedIn)?.user?.displayName.orEmpty(),
+                            teacherEmail = (sessionState as? SessionState.SignedIn)?.user?.email.orEmpty(),
                         )
                     }
 
@@ -251,6 +254,8 @@ private fun NavGraphBuilder.authDestinations(
 private fun NavGraphBuilder.teacherGraph(
     navController: NavController,
     onLogout: () -> Unit,
+    teacherName: String,
+    teacherEmail: String,
 ) {
     navigation<OculaRoute.TeacherGraph>(
         startDestination = OculaRoute.TeacherHome,
@@ -284,6 +289,16 @@ private fun NavGraphBuilder.teacherGraph(
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToDetail = { spaceId -> navController.navigate(OculaRoute.TeacherSpaceDetail(spaceId)) },
                 onNavigateToEdit = { spaceId -> navController.navigate(OculaRoute.TeacherSpaceEdit(spaceId)) },
+                onNavigateToProfile = { navController.navigate(OculaRoute.TeacherProfile) { launchSingleTop = true } },
+            )
+        }
+
+        composable<OculaRoute.TeacherProfile> {
+            TeacherProfileScreen(
+                displayName = teacherName,
+                email = teacherEmail,
+                onNavigateToRuang = { navController.navigate(OculaRoute.TeacherSpaces) { launchSingleTop = true } },
+                onLogout = onLogout,
             )
         }
 
