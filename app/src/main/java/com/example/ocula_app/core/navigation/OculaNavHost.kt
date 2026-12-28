@@ -68,6 +68,7 @@ import com.example.ocula_app.feature.student.home.StudentHomeRoute
 import com.example.ocula_app.feature.student.home.StudentHomeViewModel
 import com.example.ocula_app.feature.student.learning.StudentMaterialRoute
 import com.example.ocula_app.feature.student.learning.StudentMaterialViewModel
+import com.example.ocula_app.feature.student.learning.MaterialReaderRoute
 import com.example.ocula_app.feature.student.quizz.StudentQuizRoute
 import com.example.ocula_app.feature.student.quizz.StudentQuizViewModel
 import com.example.ocula_app.feature.student.result.StudentQuizResultRoute
@@ -702,21 +703,32 @@ private fun NavGraphBuilder.studentGraph(
                     }
                     navController.popBackStack()
                 },
+                onNavigateToReader = { attachmentId ->
+                    navController.navigate(
+                        OculaRoute.MaterialReader(
+                            materialId = route.materialId,
+                            enrollmentId = route.enrollmentId,
+                            attachmentId = attachmentId,
+                        ),
+                    )
+                },
             )
         }
 
         composable<OculaRoute.MaterialReader> { entry ->
             val route = entry.safeRouteOrNull<OculaRoute.MaterialReader>()
-            if (route == null || route.materialId.isBlank() || route.enrollmentId.isBlank()) {
+            if (route == null || route.materialId.isBlank() || route.enrollmentId.isBlank() || route.attachmentId.isBlank()) {
                 InvalidRouteRedirect { navController.resetTo(OculaRoute.StudentHome) }
                 return@composable
             }
-            OculaPlaceholderScreen(
-                title = "Pembaca Materi",
-                detail = "materialId=${route.materialId}, enrollmentId=${route.enrollmentId}",
-                isStudent = true,
-                onBack = { navController.popBackStack() },
-                onUseTouch = onUseTouch,
+            val context = LocalContext.current
+            val repository = (context.applicationContext as OculaApplication).container.materialAttachmentRepository
+            MaterialReaderRoute(
+                materialId = route.materialId,
+                enrollmentId = route.enrollmentId,
+                attachmentId = route.attachmentId,
+                repository = repository,
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 

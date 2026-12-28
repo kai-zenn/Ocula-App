@@ -127,6 +127,7 @@ sealed interface OculaRoute {
     data class MaterialReader(
         val materialId: String,
         val enrollmentId: String,
+        val attachmentId: String,
     ) : OculaRoute
 
     @Serializable

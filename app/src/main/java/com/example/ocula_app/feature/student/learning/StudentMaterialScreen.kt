@@ -26,6 +26,7 @@ fun StudentMaterialScreen(
     onDismissUpdateProgressError: () -> Unit,
     modifier: Modifier = Modifier,
     onDownloadAttachment: (MaterialAttachment) -> Unit = {},
+    onNavigateToReader: (attachmentId: String) -> Unit = {},
 ) {
     val material = uiState.material
     Box(modifier = modifier.fillMaxSize()) {
@@ -74,18 +75,27 @@ fun StudentMaterialScreen(
                 }
                 val firstAttachment = uiState.attachments.firstOrNull()
 
+                val attachmentPreview = when {
+                    uiState.isLoadingAttachments -> AttachmentPreviewUi.Loading(
+                        fileName = firstAttachment?.fileName ?: "Lampiran",
+                    )
+                    uiState.attachmentError != null && firstAttachment == null -> AttachmentPreviewUi.Failed(
+                        fileName = "Lampiran",
+                    )
+                    firstAttachment != null -> AttachmentPreviewUi.Ready(
+                        fileName = firstAttachment.fileName,
+                        info = formatFileSize(firstAttachment.sizeBytes),
+                    )
+                    else -> AttachmentPreviewUi.None
+                }
+
                 MateriDetailScreen(
                     title = material.title,
                     blocks = blocks,
-                    attachment = firstAttachment?.let {
-                        AttachmentPreviewUi.Ready(
-                            fileName = it.fileName,
-                            info = formatFileSize(it.sizeBytes),
-                        )
-                    } ?: AttachmentPreviewUi.None,
+                    attachment = attachmentPreview,
                     onBack = onBack,
                     onOpenReader = {
-                        firstAttachment?.let { onDownloadAttachment(it) }
+                        firstAttachment?.let { onNavigateToReader(it.id) }
                     },
                     onOpenOriginal = {
                         firstAttachment?.let { onDownloadAttachment(it) }
