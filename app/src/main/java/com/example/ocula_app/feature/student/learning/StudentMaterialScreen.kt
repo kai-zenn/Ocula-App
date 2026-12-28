@@ -77,10 +77,17 @@ fun StudentMaterialScreen(
                 MateriDetailScreen(
                     title = material.title,
                     blocks = blocks,
-                    attachmentName = firstAttachment?.fileName,
-                    attachmentInfo = firstAttachment?.let { formatFileSize(it.sizeBytes) },
+                    attachment = firstAttachment?.let {
+                        AttachmentPreviewUi.Ready(
+                            fileName = it.fileName,
+                            info = formatFileSize(it.sizeBytes),
+                        )
+                    } ?: AttachmentPreviewUi.None,
                     onBack = onBack,
-                    onDownloadAttachment = {
+                    onOpenReader = {
+                        firstAttachment?.let { onDownloadAttachment(it) }
+                    },
+                    onOpenOriginal = {
                         firstAttachment?.let { onDownloadAttachment(it) }
                     },
                     onFinishReading = onMarkCompleted,

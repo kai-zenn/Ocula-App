@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ocula_app.R
+import com.example.ocula_app.ui.theme.Manrope
 
 // Warna bersama, gaya teks, dan komponen tata letak untuk layar ruang belajar siswa.
 
@@ -77,24 +78,28 @@ internal val RoomSectionStyle = TextStyle(
 )
 
 internal val RoomBodyStyle = TextStyle(
+    fontFamily = Manrope,
     fontSize = 18.sp,
     lineHeight = 28.sp,
     fontWeight = FontWeight.Normal,
 )
 
 internal val RoomCaptionStyle = TextStyle(
+    fontFamily = Manrope,
     fontSize = 13.sp,
     lineHeight = 18.sp,
     fontWeight = FontWeight.Medium,
 )
 
 internal val RoomLabelStyle = TextStyle(
+    fontFamily = Manrope,
     fontSize = 15.sp,
     lineHeight = 20.sp,
     fontWeight = FontWeight.SemiBold,
 )
 
 internal val RoomButtonStyle = TextStyle(
+    fontFamily = Manrope,
     fontSize = 16.sp,
     lineHeight = 22.sp,
     fontWeight = FontWeight.SemiBold,
