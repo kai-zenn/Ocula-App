@@ -56,6 +56,7 @@ import com.example.ocula_app.feature.student.room.RoomTextPrimary
 import com.example.ocula_app.core.gaze.ui.gazeTarget
 import com.example.ocula_app.feature.student.room.RoomTextSecondary
 import com.example.ocula_app.feature.student.room.RoomTitleStyle
+import com.example.ocula_app.domain.model.MaterialProgressStatus
 
 sealed class MateriBlock {
     data class Heading(val text: String) : MateriBlock()
@@ -100,9 +101,15 @@ fun MateriDetailScreen(
     onOpenOriginal: () -> Unit,
     onFinishReading: () -> Unit,
     modifier: Modifier = Modifier,
+    progressStatus: MaterialProgressStatus? = null,
 ) {
     val hasContent = blocks.isNotEmpty()
     val hasAttachment = attachment !is AttachmentPreviewUi.None
+    val progressLabel = when (progressStatus) {
+        MaterialProgressStatus.IN_PROGRESS -> "Sedang dibaca"
+        MaterialProgressStatus.COMPLETED -> "Sudah selesai"
+        null -> "Belum dibuka"
+    }
     Box(modifier = modifier.fillMaxSize()) {
         RoomSheetScaffold(
             header = {
@@ -135,7 +142,7 @@ fun MateriDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         Text(
-                            text = "Sedang dibaca",
+                            text = progressLabel,
                             style = RoomBodyStyle.copy(fontSize = 15.sp, lineHeight = 22.5.sp),
                             color = RoomTextSecondary,
                         )

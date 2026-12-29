@@ -93,6 +93,7 @@ fun StudentMaterialScreen(
                     title = material.title,
                     blocks = blocks,
                     attachment = attachmentPreview,
+                    progressStatus = uiState.progressStatus,
                     onBack = onBack,
                     onOpenReader = {
                         firstAttachment?.let { onNavigateToReader(it.id) }
