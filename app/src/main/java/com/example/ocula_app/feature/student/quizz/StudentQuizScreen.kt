@@ -41,6 +41,7 @@ import com.example.ocula_app.domain.model.StudentQuizVersion
 import androidx.compose.ui.geometry.Rect
 import com.example.ocula_app.core.gaze.source.GazeSource
 import com.example.ocula_app.core.gaze.ui.GazeDwellSelection
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 import com.example.ocula_app.ui.components.AppButton
 import com.example.ocula_app.ui.components.AppButtonVariant
 import com.example.ocula_app.ui.components.OculaConfirmDialog
@@ -257,7 +258,10 @@ private fun DetailContent(
                     lineHeight = 20.sp,
                     color = Error,
                 )
-                TextButton(onClick = onDismissStartError) {
+                TextButton(
+                    onClick = onDismissStartError,
+                    modifier = Modifier.gazeTarget { onDismissStartError() },
+                ) {
                     Text("Tutup")
                 }
             }
@@ -464,7 +468,10 @@ private fun QuestionBottomBar(
                     lineHeight = 20.sp,
                     color = Error,
                 )
-                TextButton(onClick = onDismissSubmitError) {
+                TextButton(
+                    onClick = onDismissSubmitError,
+                    modifier = Modifier.gazeTarget { onDismissSubmitError() },
+                ) {
                     Text("Tutup")
                 }
             }
