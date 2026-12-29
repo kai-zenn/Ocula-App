@@ -81,8 +81,17 @@ import com.example.ocula_app.feature.student.subjects.StudentSubjectsViewModel
 import com.example.ocula_app.feature.student.topics.StudentTopicsRoute
 import com.example.ocula_app.feature.student.topics.StudentTopicsViewModel
 import com.example.ocula_app.feature.student.profile.StudentProfileScreen
+import com.example.ocula_app.feature.student.calibration.GazeCalibrationRoute
+import com.example.ocula_app.feature.student.calibration.GazeCalibrationViewModel
+import com.example.ocula_app.feature.student.calibration.GazeCalibrationViewModelFactory
+import com.example.ocula_app.core.gaze.source.GazeConfig
+import com.example.ocula_app.core.gaze.source.GazeSourceType
+import com.example.ocula_app.domain.model.GazeCalibrationRecord
 import com.example.ocula_app.domain.model.SessionState
 import com.example.ocula_app.domain.model.SignOutReason
+import com.example.ocula_app.domain.model.isCalibratedFor
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
 
 @Composable
@@ -161,6 +170,7 @@ fun OculaNavHost(
                                 onLogout = onLogout,
                                 onUseTouch = onUseTouch,
                                 displayName = (sessionState as? SessionState.SignedIn)?.user?.displayName ?: "",
+                                ownerId = (sessionState as? SessionState.SignedIn)?.user?.id?.value ?: "",
                             )
                         }
 
@@ -559,14 +569,30 @@ private fun NavGraphBuilder.studentGraph(
     onLogout: () -> Unit,
     onUseTouch: () -> Unit,
     displayName: String,
+    ownerId: String,
 ) {
     navigation<OculaRoute.StudentGraph>(
         startDestination = OculaRoute.StudentHome,
     ) {
         composable<OculaRoute.StudentHome> {
             val context = LocalContext.current
-            val repository = (context.applicationContext as OculaApplication).container.studentSpaceRepository
+            val container = (context.applicationContext as OculaApplication).container
+            val repository = container.studentSpaceRepository
             val viewModel: StudentHomeViewModel = viewModel(factory = StudentHomeViewModel.Factory(repository))
+
+            // Gerbang kalibrasi: hanya untuk sumber Eyedid, dan dilewati jika sudah dilewati di sesi ini.
+            LaunchedEffect(Unit) {
+                if (GazeConfig.sourceType != GazeSourceType.EYEDID) return@LaunchedEffect
+                val calibrationRepository = container.gazeCalibrationRepository
+                if (calibrationRepository.isPromptDismissedForSession()) return@LaunchedEffect
+                val record = calibrationRepository.read()
+                if (!record.isCalibratedFor(ownerId)) {
+                    navController.navigate(OculaRoute.GazeCalibration(recalibrate = false)) {
+                        popUpTo<OculaRoute.StudentHome> { inclusive = true }
+                    }
+                }
+            }
+
             StudentHomeRoute(
                 viewModel = viewModel,
                 onNavigateToSubjects = { spaceId, enrollmentId ->
@@ -826,13 +852,23 @@ private fun NavGraphBuilder.studentGraph(
         }
 
         composable<OculaRoute.StudentProfile> {
+            val container = (LocalContext.current.applicationContext as OculaApplication).container
+            val isCalibrated by remember(container, ownerId) {
+                container.gazeCalibrationRepository.observe()
+                    .map<GazeCalibrationRecord?, Boolean?> { record -> record.isCalibratedFor(ownerId) }
+            }.collectAsStateWithLifecycle(initialValue = null)
+
             StudentProfileScreen(
                 displayName = displayName,
+                isCalibrated = isCalibrated,
                 onNavigateToRuang = {
                     navController.navigate(OculaRoute.StudentHome) {
                         popUpTo<OculaRoute.StudentHome> { inclusive = false }
                         launchSingleTop = true
                     }
+                },
+                onNavigateToCalibration = { recalibrate ->
+                    navController.navigate(OculaRoute.GazeCalibration(recalibrate = recalibrate))
                 },
                 onLogout = onLogout,
             )
@@ -848,13 +884,27 @@ private fun NavGraphBuilder.studentGraph(
             )
         }
 
-        composable<OculaRoute.GazeCalibration> {
-            OculaPlaceholderScreen(
-                title = "Kalibrasi Tatapan",
-                detail = "StudentGraph · GazeCalibration (route backend belum aktif)",
-                isStudent = true,
-                onBack = { navController.popBackStack() },
-                onUseTouch = onUseTouch,
+        composable<OculaRoute.GazeCalibration> { entry ->
+            val route = entry.safeRouteOrNull<OculaRoute.GazeCalibration>()
+            if (route == null) {
+                InvalidRouteRedirect { navController.resetTo(OculaRoute.StudentHome) }
+                return@composable
+            }
+            val container = (LocalContext.current.applicationContext as OculaApplication).container
+            val viewModel: GazeCalibrationViewModel = viewModel(
+                key = "gaze_calibration_${route.recalibrate}",
+                factory = GazeCalibrationViewModelFactory(
+                    calibrator = container.gazeCalibrator,
+                    repository = container.gazeCalibrationRepository,
+                    ownerId = ownerId,
+                    recalibrate = route.recalibrate,
+                ),
+            )
+            GazeCalibrationRoute(
+                viewModel = viewModel,
+                recalibrate = route.recalibrate,
+                onExit = { navController.leaveCalibration() },
+                onNavigateHome = { navController.resetTo(OculaRoute.StudentHome) },
             )
         }
     }
@@ -878,6 +928,19 @@ private fun NavController.resetTo(homeRoute: OculaRoute) {
     navigate(homeRoute) {
         popUpTo(graph.id) { inclusive = true }
         launchSingleTop = true
+    }
+}
+
+/**
+ * Keluar dari kalibrasi. Kembali ke profil jika datang dari profil; jika datang dari gerbang beranda
+ * (beranda sudah dilepas dari back stack), kembali ke beranda.
+ */
+private fun NavController.leaveCalibration() {
+    val cameFromProfile = previousBackStackEntry?.safeRouteOrNull<OculaRoute.StudentProfile>() != null
+    if (cameFromProfile) {
+        popBackStack()
+    } else {
+        resetTo(OculaRoute.StudentHome)
     }
 }
 
