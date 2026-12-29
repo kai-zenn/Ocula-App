@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 
 /**
  * Layar tampilan soal kuis dengan opsi jawaban vertikal dan dialog konfirmasi keluar.
@@ -65,7 +66,7 @@ internal fun RoomQuestionScreen(
                 title = quizTitle,
                 onBack = onBack,
                 trailing = {
-                    IconButton(onClick = onCloseRequest) {
+                    IconButton(onClick = onCloseRequest, modifier = Modifier.gazeTarget { onCloseRequest() }) {
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = "Tutup kuis",

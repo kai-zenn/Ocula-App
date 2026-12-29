@@ -41,7 +41,6 @@ import com.example.ocula_app.domain.model.StudentQuizVersion
 import androidx.compose.ui.geometry.Rect
 import com.example.ocula_app.core.gaze.source.GazeSource
 import com.example.ocula_app.core.gaze.ui.GazeDwellSelection
-import com.example.ocula_app.core.gaze.ui.GazeInputHost
 import com.example.ocula_app.ui.components.AppButton
 import com.example.ocula_app.ui.components.AppButtonVariant
 import com.example.ocula_app.ui.components.OculaConfirmDialog
@@ -180,15 +179,14 @@ fun StudentQuizScreen(
                 if (gazeSource == null) {
                     QuestionScreen(onOptionBounds = null)
                 } else {
-                    GazeInputHost(source = gazeSource) {
-                        GazeDwellSelection(
-                            source = gazeSource,
-                            targetKeys = options.map { it.key },
-                            enabled = !uiState.isSubmitting && !uiState.showQuitDialog,
-                            onTriggered = selectByKey,
-                        ) { onBounds ->
-                            QuestionScreen(onOptionBounds = onBounds)
-                        }
+                    GazeDwellSelection(
+                        source = gazeSource,
+                        targetKeys = options.map { it.key },
+                        enabled = !uiState.isSubmitting && !uiState.showQuitDialog,
+                        onTriggered = selectByKey,
+                        drawCursor = false,
+                    ) { onBounds ->
+                        QuestionScreen(onOptionBounds = onBounds)
                     }
                 }
             }

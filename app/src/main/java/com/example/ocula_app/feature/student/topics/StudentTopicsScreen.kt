@@ -43,6 +43,7 @@ import com.example.ocula_app.feature.student.room.RoomSheetScaffold
 import com.example.ocula_app.feature.student.room.RoomSolidHeader
 import com.example.ocula_app.feature.student.room.RoomTextPrimary
 import com.example.ocula_app.feature.student.room.RoomTextSecondary
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 
 private val TopicNumberStyle = TextStyle(
     fontFamily = RoomLexend,
@@ -207,6 +208,7 @@ private fun TopicItemCard(
             .heightIn(min = 72.dp)
             .border(1.dp, RoomOutline, shape)
             .clip(shape)
+            .gazeTarget { onClick() }
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,

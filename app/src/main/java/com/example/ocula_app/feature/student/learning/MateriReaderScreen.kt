@@ -56,6 +56,7 @@ import com.example.ocula_app.feature.student.room.RoomPrimarySoft
 import com.example.ocula_app.feature.student.room.RoomTextPrimary
 import com.example.ocula_app.feature.student.room.RoomTextSecondary
 import com.example.ocula_app.feature.student.room.RoomTitleStyle
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 
 private val ReaderTitleStyle = TextStyle(
     fontFamily = RoomLexend,
@@ -135,7 +136,7 @@ private fun ReaderHeader(
             .padding(start = 8.dp, top = 4.dp, end = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
+        IconButton(onClick = onBack, modifier = Modifier.gazeTarget { onBack() }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Tutup pratinjau",
@@ -160,7 +161,7 @@ private fun ReaderHeader(
                 color = RoomPrimarySoft,
             )
         }
-        IconButton(onClick = onOpenOriginal) {
+        IconButton(onClick = onOpenOriginal, modifier = Modifier.gazeTarget { onOpenOriginal() }) {
             Icon(
                 imageVector = Icons.Filled.OpenInNew,
                 contentDescription = "Buka file asli",
@@ -204,7 +205,8 @@ private fun PageNavigation(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 64.dp)
-                    .alpha(if (canGoBack) 1f else 0.4f),
+                    .alpha(if (canGoBack) 1f else 0.4f)
+                    .gazeTarget(enabled = canGoBack) { if (canGoBack) onPreviousPage() },
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.5.dp, RoomOutline),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -239,7 +241,8 @@ private fun PageNavigation(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 64.dp)
-                    .alpha(if (canGoForward) 1f else 0.4f),
+                    .alpha(if (canGoForward) 1f else 0.4f)
+                    .gazeTarget(enabled = canGoForward) { if (canGoForward) onNextPage() },
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = RoomPrimaryPressed,

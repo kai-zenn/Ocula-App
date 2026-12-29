@@ -53,6 +53,7 @@ import com.example.ocula_app.feature.student.room.RoomPrimarySoft
 import com.example.ocula_app.feature.student.room.RoomSheetScaffold
 import com.example.ocula_app.feature.student.room.RoomSolidHeader
 import com.example.ocula_app.feature.student.room.RoomTextPrimary
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 import com.example.ocula_app.feature.student.room.RoomTextSecondary
 import com.example.ocula_app.feature.student.room.RoomTitleStyle
 
@@ -275,7 +276,8 @@ private fun OriginalFileButton(onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp),
+            .heightIn(min = 56.dp)
+            .gazeTarget { onClick() },
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.5.dp, RoomPrimaryPressed),
         colors = ButtonDefaults.outlinedButtonColors(
@@ -404,6 +406,7 @@ private fun AttachmentCard(
             .heightIn(min = 76.dp)
             .border(1.5.dp, RoomOutline, shape)
             .clip(shape)
+            .gazeTarget { onClick() }
             .clickable(onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,

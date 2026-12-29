@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.ocula_app.R
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 
 /**
  * Layar detail ruang belajar dengan tiga tab navigasi (Materi, Kuis, Pengumuman).
@@ -125,7 +126,7 @@ private fun RoomSubjectCard(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().gazeTarget { onClick() },
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         border = BorderStroke(1.dp, RoomOutline),
@@ -186,7 +187,7 @@ private fun RoomQuizRow(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().gazeTarget { onClick() },
         shape = RoundedCornerShape(16.dp),
         color = Color.White,
         border = BorderStroke(1.dp, RoomOutline),
