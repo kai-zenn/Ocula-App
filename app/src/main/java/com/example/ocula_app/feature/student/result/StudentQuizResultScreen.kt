@@ -45,10 +45,7 @@ private val ScoreStyle = TextStyle(
 )
 
 /**
- * Layar hasil kuis: skor di tengah lembar putih dan tombol kembali ke kuis.
- *
- * Catatan: riwayat percobaan (onLoadHistory) tidak ditampilkan karena belum diperlukan.
- * Parameter tetap dipertahankan agar Route dan ViewModel tidak perlu diubah.
+ * Layar hasil kuis: skor di tengah lembar putih dan tombol selesai kembali ke topik/materi.
  */
 @Composable
 fun StudentQuizResultScreen(
@@ -56,8 +53,6 @@ fun StudentQuizResultScreen(
     onNavigateToSubjects: () -> Unit,
     onLoadHistory: () -> Unit,
     onRetryDetail: () -> Unit,
-    correctCount: Int? = null,
-    questionCount: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val attempt = uiState.attemptResult
@@ -113,7 +108,7 @@ fun StudentQuizResultScreen(
                             )
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = resultCaption(attempt, correctCount, questionCount),
+                                text = resultCaption(attempt),
                                 style = RoomBodyStyle,
                                 color = RoomTextSecondary,
                                 textAlign = TextAlign.Center,
@@ -121,7 +116,7 @@ fun StudentQuizResultScreen(
                         }
 
                         RoomPrimaryButton(
-                            text = "Kembali ke kuis",
+                            text = "Selesai",
                             onClick = onNavigateToSubjects,
                             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 32.dp),
                         )
@@ -136,11 +131,8 @@ fun StudentQuizResultScreen(
 
 private fun resultCaption(
     attempt: QuizAttemptResult,
-    correctCount: Int?,
-    questionCount: Int?,
 ): String = when {
     attempt.score == null -> "Belum dinilai"
-    correctCount != null && questionCount != null -> "$correctCount dari $questionCount soal benar"
     attempt.maxScore != null -> "dari ${attempt.maxScore.stripTrailingZeros().toPlainString()} poin"
     else -> "Nilai kuis"
 }
@@ -167,7 +159,5 @@ private fun StudentQuizResultScreenPreview() {
         onNavigateToSubjects = {},
         onLoadHistory = {},
         onRetryDetail = {},
-        correctCount = 4,
-        questionCount = 5,
     )
 }

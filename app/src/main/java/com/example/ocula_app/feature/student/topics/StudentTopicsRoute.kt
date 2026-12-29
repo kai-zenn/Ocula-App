@@ -10,7 +10,7 @@ fun StudentTopicsRoute(
     viewModel: StudentTopicsViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToMaterial: (enrollmentId: String, materialId: String) -> Unit,
-    onNavigateToQuiz: (enrollmentId: String, quizId: String, publishedVersionId: String) -> Unit,
+    onNavigateToQuiz: (enrollmentId: String, quizId: String, publishedVersionId: String, quizTitle: String) -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -26,6 +26,7 @@ fun StudentTopicsRoute(
                     effect.enrollmentId,
                     effect.quizId,
                     effect.publishedVersionId,
+                    effect.quizTitle,
                 )
             }
         }
@@ -36,6 +37,6 @@ fun StudentTopicsRoute(
         onBack = { viewModel.onBack() },
         onRetry = { viewModel.onRefresh() },
         onOpenMaterial = { viewModel.onOpenMaterial(it) },
-        onOpenQuiz = { quizId, publishedVersionId -> viewModel.onOpenQuiz(quizId, publishedVersionId) },
+        onOpenQuiz = { quizId, publishedVersionId, title -> viewModel.onOpenQuiz(quizId, publishedVersionId, title) },
     )
 }

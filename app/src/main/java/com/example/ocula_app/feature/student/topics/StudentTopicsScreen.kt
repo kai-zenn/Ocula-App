@@ -61,7 +61,7 @@ fun StudentTopicsScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenMaterial: (materialId: String) -> Unit,
-    onOpenQuiz: (quizId: String, publishedVersionId: String) -> Unit,
+    onOpenQuiz: (quizId: String, publishedVersionId: String, title: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -133,7 +133,7 @@ private fun TopicBlock(
     number: Int,
     section: TopicSection,
     onOpenMaterial: (String) -> Unit,
-    onOpenQuiz: (String, String) -> Unit,
+    onOpenQuiz: (String, String, String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
@@ -180,7 +180,7 @@ private fun TopicBlock(
                 TopicItemCard(
                     title = row.title,
                     caption = "Kuis · $status",
-                    onClick = { onOpenQuiz(row.quizId, row.publishedVersionId) },
+                    onClick = { onOpenQuiz(row.quizId, row.publishedVersionId, row.title) },
                 )
             }
         }
@@ -278,6 +278,6 @@ private fun StudentTopicsScreenPreview() {
         onBack = {},
         onRetry = {},
         onOpenMaterial = {},
-        onOpenQuiz = { _, _ -> },
+        onOpenQuiz = { _, _, _ -> },
     )
 }

@@ -692,7 +692,8 @@ private fun NavGraphBuilder.studentGraph(
                 onNavigateToMaterial = { enrollmentId, materialId ->
                     navController.navigate(OculaRoute.StudentMaterial(enrollmentId = enrollmentId, materialId = materialId))
                 },
-                onNavigateToQuiz = { enrollmentId, quizId, publishedVersionId ->
+                onNavigateToQuiz = { enrollmentId, quizId, publishedVersionId, quizTitle ->
+                    navController.currentBackStackEntry?.savedStateHandle?.set("quiz_title", quizTitle)
                     navController.navigate(
                         OculaRoute.StudentQuiz(
                             enrollmentId = enrollmentId,

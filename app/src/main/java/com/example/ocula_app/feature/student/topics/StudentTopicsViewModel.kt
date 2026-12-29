@@ -131,9 +131,9 @@ class StudentTopicsViewModel(
         }
     }
 
-    fun onOpenQuiz(quizId: String, publishedVersionId: String) {
+    fun onOpenQuiz(quizId: String, publishedVersionId: String, title: String) {
         viewModelScope.launch {
-            _effects.send(StudentTopicsEffect.NavigateToQuiz(enrollmentId, quizId, publishedVersionId))
+            _effects.send(StudentTopicsEffect.NavigateToQuiz(enrollmentId, quizId, publishedVersionId, title))
         }
     }
 

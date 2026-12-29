@@ -46,5 +46,6 @@ sealed interface StudentTopicsEffect {
         val enrollmentId: String,
         val quizId: String,
         val publishedVersionId: String,
+        val quizTitle: String,
     ) : StudentTopicsEffect
 }

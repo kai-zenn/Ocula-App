@@ -118,10 +118,10 @@ fun StudentQuizScreen(
 
             !inProgress -> {
                 RoomQuizDetailScreen(
-                    quizTitle = "Kuis",
+                    quizTitle = uiState.quizTitle,
                     questionCount = version.questions.size,
-                    statusText = "Belum dikerjakan",
-                    lastScore = "-",
+                    statusText = uiState.statusText,
+                    lastScore = uiState.lastScore,
                     onBack = onBack,
                     onStart = onStartAttempt,
                 )
@@ -160,7 +160,7 @@ fun StudentQuizScreen(
                 @Composable
                 fun QuestionScreen(onOptionBounds: ((String, Rect) -> Unit)?) {
                     RoomQuestionScreen(
-                        quizTitle = "Kuis",
+                        quizTitle = uiState.quizTitle,
                         questionNumber = index + 1,
                         totalQuestions = total,
                         questionText = currentQuestion?.promptText ?: "",

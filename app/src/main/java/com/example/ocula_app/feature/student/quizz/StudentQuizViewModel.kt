@@ -1,12 +1,17 @@
 package com.example.ocula_app.feature.student.quizz
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import com.example.ocula_app.core.common.AppError
 import com.example.ocula_app.core.common.AppResult
 import com.example.ocula_app.domain.model.SubmittedQuizAnswer
 import com.example.ocula_app.domain.repository.StudentQuizRepository
+import com.example.ocula_app.feature.student.common.formatScore
+import com.example.ocula_app.feature.student.common.latestSubmittedAttempt
 import java.util.UUID
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -22,9 +27,11 @@ class StudentQuizViewModel(
     val quizId: String,
     val publishedVersionId: String,
     private val studentQuizRepository: StudentQuizRepository,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val generatedClientAttemptId = UUID.randomUUID().toString()
+    private val quizTitleParam = savedStateHandle.get<String>("quiz_title") ?: "Kuis"
 
     private val _uiState = MutableStateFlow(
         StudentQuizUiState(
@@ -32,6 +39,7 @@ class StudentQuizViewModel(
             quizId = quizId,
             publishedVersionId = publishedVersionId,
             clientAttemptId = generatedClientAttemptId,
+            quizTitle = quizTitleParam,
         )
     )
     val uiState: StateFlow<StudentQuizUiState> = _uiState.asStateFlow()
@@ -56,6 +64,12 @@ class StudentQuizViewModel(
                 )
             }
 
+            val attemptsResult = studentQuizRepository.getAttempts(enrollmentId)
+            val attempts = (attemptsResult as? AppResult.Success)?.value ?: emptyList()
+            val latestAttempt = latestSubmittedAttempt(publishedVersionId, attempts)
+            val statusText = if (latestAttempt != null) "Selesai" else "Belum dikerjakan"
+            val lastScore = formatScore(latestAttempt?.score, latestAttempt?.maxScore) ?: "-"
+
             when (val result = studentQuizRepository.getQuizDetail(quizId)) {
                 is AppResult.Failure -> {
                     _uiState.update {
@@ -70,6 +84,8 @@ class StudentQuizViewModel(
                         it.copy(
                             isLoadingQuiz = false,
                             quizVersion = result.value,
+                            statusText = statusText,
+                            lastScore = lastScore,
                         )
                     }
                 }
@@ -266,12 +282,14 @@ class StudentQuizViewModel(
         private val studentQuizRepository: StudentQuizRepository,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+            val savedStateHandle = extras.createSavedStateHandle()
             return StudentQuizViewModel(
                 enrollmentId = enrollmentId,
                 quizId = quizId,
                 publishedVersionId = publishedVersionId,
                 studentQuizRepository = studentQuizRepository,
+                savedStateHandle = savedStateHandle,
             ) as T
         }
     }
