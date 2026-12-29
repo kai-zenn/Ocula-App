@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.ocula_app.core.common.AppResult
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 import com.example.ocula_app.data.remote.content.formatAttachmentError
 import com.example.ocula_app.data.remote.content.openAttachmentFile
 import com.example.ocula_app.domain.repository.MaterialAttachmentRepository
@@ -202,7 +203,14 @@ private fun ReaderStatusScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Kembali") } },
+                navigationIcon = {
+                    TextButton(
+                        onClick = onBack,
+                        modifier = Modifier.gazeTarget { onBack() },
+                    ) {
+                        Text("Kembali")
+                    }
+                },
             )
         },
     ) { padding ->
@@ -216,7 +224,10 @@ private fun ReaderStatusScreen(
             }
             Text(message, modifier = Modifier.padding(top = 16.dp))
             if (onRetry != null) {
-                Button(onClick = onRetry, modifier = Modifier.padding(top = 16.dp)) {
+                Button(
+                    onClick = onRetry,
+                    modifier = Modifier.padding(top = 16.dp).gazeTarget { onRetry() },
+                ) {
                     Text("Coba lagi")
                 }
             }
