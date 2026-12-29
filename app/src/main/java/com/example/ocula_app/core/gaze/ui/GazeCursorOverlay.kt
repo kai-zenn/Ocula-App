@@ -28,6 +28,7 @@ import com.example.ocula_app.core.gaze.model.GazeStatus
  * @param dwellState Status dwell selection terkini dari DwellDetector.
  * @param modifier Modifier layout overlay.
  * @param enabled Menentukan apakah kursor dan indikator dwell ditampilkan.
+ * @param drawCursor Menentukan apakah kursor visual (lingkaran putih/warna utama) digambar.
  * @param cursorRadiusDp Radius kursor dalam DP.
  * @param cursorColor Warna kursor utama.
  * @param targetingColor Warna indikator progress dwell saat menatap target.
@@ -40,6 +41,7 @@ fun GazeCursorOverlay(
     dwellState: DwellState,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    drawCursor: Boolean = true,
     cursorRadiusDp: Dp = 12.dp,
     cursorColor: Color = MaterialTheme.colorScheme.primary,
     targetingColor: Color = MaterialTheme.colorScheme.tertiary,
@@ -87,16 +89,18 @@ fun GazeCursorOverlay(
                 }
 
                 // 3. Gambar Kursor Pusat Gaze (Dot)
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.8f),
-                    radius = cursorRadiusPx + 2.dp.toPx(),
-                    center = center
-                )
-                drawCircle(
-                    color = cursorColor,
-                    radius = cursorRadiusPx,
-                    center = center
-                )
+                if (drawCursor) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.8f),
+                        radius = cursorRadiusPx + 2.dp.toPx(),
+                        center = center
+                    )
+                    drawCircle(
+                        color = cursorColor,
+                        radius = cursorRadiusPx,
+                        center = center
+                    )
+                }
             }
         }
     }

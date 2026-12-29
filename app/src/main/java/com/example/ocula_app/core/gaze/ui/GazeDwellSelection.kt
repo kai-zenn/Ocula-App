@@ -32,6 +32,7 @@ fun GazeDwellSelection(
     targetKeys: List<String>,
     enabled: Boolean,
     onTriggered: (String) -> Unit,
+    drawCursor: Boolean = true,
     content: @Composable ((String, Rect) -> Unit) -> Unit,
 ) {
     val gazeSample by source.gazeFlow.collectAsStateWithLifecycle()
@@ -63,6 +64,7 @@ fun GazeDwellSelection(
         gazeSample = gazeSample,
         dwellState = dwellState,
         enabled = enabled,
+        drawCursor = drawCursor,
     ) {
         content { key, rect ->
             bounds[key] = GazeRect(rect.left, rect.top, rect.right, rect.bottom)

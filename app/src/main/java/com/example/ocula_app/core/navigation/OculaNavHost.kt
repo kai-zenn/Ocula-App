@@ -69,6 +69,9 @@ import com.example.ocula_app.feature.student.home.StudentHomeViewModel
 import com.example.ocula_app.feature.student.learning.StudentMaterialRoute
 import com.example.ocula_app.feature.student.learning.StudentMaterialViewModel
 import com.example.ocula_app.feature.student.learning.MaterialReaderRoute
+import com.example.ocula_app.core.gaze.source.GazeSource
+import com.example.ocula_app.core.gaze.ui.GazeInputHost
+import com.example.ocula_app.core.gaze.ui.GazeInteractionHost
 import com.example.ocula_app.feature.student.quizz.StudentQuizRoute
 import com.example.ocula_app.feature.student.quizz.StudentQuizViewModel
 import com.example.ocula_app.feature.student.result.StudentQuizResultRoute
@@ -107,60 +110,69 @@ fun OculaNavHost(
                 GateDestination.RESTORING -> OculaRoute.AuthGraph
             }
 
-            NavHost(
-                navController = navController,
-                startDestination = startGraph,
-                modifier = modifier,
+            val context = LocalContext.current
+            val gazeSource = (context.applicationContext as OculaApplication).container.gazeSource
+            GazeAwareContent(
+                enabled = destination == GateDestination.STUDENT,
+                source = gazeSource,
             ) {
-                when (destination) {
-                    GateDestination.AUTH_ROLE_SELECTION -> {
-                        navigation<OculaRoute.AuthGraph>(
-                            startDestination = OculaRoute.RoleSelection,
-                        ) {
-                            authDestinations(
+                NavHost(
+                    navController = navController,
+                    startDestination = startGraph,
+                    modifier = modifier,
+                ) {
+                    when (destination) {
+                        GateDestination.AUTH_ROLE_SELECTION -> {
+                            navigation<OculaRoute.AuthGraph>(
+                                startDestination = OculaRoute.RoleSelection,
+                            ) {
+                                authDestinations(
+                                    navController = navController,
+                                    signOutReason = signOutReason,
+                                    onRestoreRetry = retryAction,
+                                )
+                            }
+                        }
+
+                        GateDestination.AUTH_UNREACHABLE -> {
+                            navigation<OculaRoute.AuthGraph>(
+                                startDestination = OculaRoute.Unreachable,
+                            ) {
+                                authDestinations(
+                                    navController = navController,
+                                    signOutReason = signOutReason,
+                                    onRestoreRetry = retryAction,
+                                )
+                            }
+                        }
+
+                        GateDestination.TEACHER -> {
+                            teacherGraph(
                                 navController = navController,
-                                signOutReason = signOutReason,
-                                onRestoreRetry = retryAction,
+                                onLogout = onLogout,
+                                teacherName = (sessionState as? SessionState.SignedIn)?.user?.displayName.orEmpty(),
+                                teacherEmail = (sessionState as? SessionState.SignedIn)?.user?.email.orEmpty(),
                             )
                         }
-                    }
 
-                    GateDestination.AUTH_UNREACHABLE -> {
-                        navigation<OculaRoute.AuthGraph>(
-                            startDestination = OculaRoute.Unreachable,
-                        ) {
-                            authDestinations(
+                        GateDestination.STUDENT -> {
+                            studentGraph(
                                 navController = navController,
-                                signOutReason = signOutReason,
-                                onRestoreRetry = retryAction,
+                                onLogout = onLogout,
+                                onUseTouch = onUseTouch,
+                                displayName = (sessionState as? SessionState.SignedIn)?.user?.displayName ?: "",
                             )
                         }
-                    }
 
-                    GateDestination.TEACHER -> {
-                        teacherGraph(
-                            navController = navController,
-                            onLogout = onLogout,
-                            teacherName = (sessionState as? SessionState.SignedIn)?.user?.displayName.orEmpty(),
-                            teacherEmail = (sessionState as? SessionState.SignedIn)?.user?.email.orEmpty(),
-                        )
+                        GateDestination.RESTORING -> Unit
                     }
-
-                    GateDestination.STUDENT -> {
-                        studentGraph(
-                            navController = navController,
-                            onLogout = onLogout,
-                            onUseTouch = onUseTouch,
-                            displayName = (sessionState as? SessionState.SignedIn)?.user?.displayName ?: "",
-                        )
-                    }
-
-                    GateDestination.RESTORING -> Unit
                 }
             }
         }
     }
 }
+
+
 
 private fun NavGraphBuilder.authDestinations(
     navController: NavController,
@@ -251,6 +263,8 @@ private fun NavGraphBuilder.authDestinations(
         )
     }
 }
+
+
 
 private fun NavGraphBuilder.teacherGraph(
     navController: NavController,
@@ -537,6 +551,8 @@ private fun NavGraphBuilder.teacherGraph(
         }
     }
 }
+
+
 
 private fun NavGraphBuilder.studentGraph(
     navController: NavController,
@@ -844,6 +860,8 @@ private fun NavGraphBuilder.studentGraph(
     }
 }
 
+
+
 private inline fun <reified T : Any> NavBackStackEntry.safeRouteOrNull(): T? {
     return try {
         toRoute<T>()
@@ -854,6 +872,8 @@ private inline fun <reified T : Any> NavBackStackEntry.safeRouteOrNull(): T? {
     }
 }
 
+
+
 private fun NavController.resetTo(homeRoute: OculaRoute) {
     navigate(homeRoute) {
         popUpTo(graph.id) { inclusive = true }
@@ -861,12 +881,16 @@ private fun NavController.resetTo(homeRoute: OculaRoute) {
     }
 }
 
+
+
 @Composable
 private fun InvalidRouteRedirect(onRedirect: () -> Unit) {
     LaunchedEffect(Unit) {
         onRedirect()
     }
 }
+
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -917,3 +941,19 @@ private fun OculaPlaceholderScreen(
         }
     }
 }
+
+@Composable
+private fun GazeAwareContent(
+    enabled: Boolean,
+    source: GazeSource,
+    content: @Composable () -> Unit,
+) {
+    GazeInputHost(source = source, enabled = enabled) {
+        if (enabled) {
+            GazeInteractionHost(source = source, content = content)
+        } else {
+            content()
+        }
+    }
+}
+
