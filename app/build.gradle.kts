@@ -44,7 +44,7 @@ android {
             optimization {
                 enable = false
             }
-            buildConfigField("String", "API_BASE_URL", "\"https://api.example.com/\"")
+            buildConfigField("String", "API_BASE_URL", "\"https://ocula-backend-nwl4.onrender.com/\"")
         }
         debug {
             buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")

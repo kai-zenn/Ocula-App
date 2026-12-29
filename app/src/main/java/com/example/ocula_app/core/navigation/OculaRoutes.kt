@@ -165,7 +165,7 @@ sealed interface OculaRoute {
     data object AccessibilitySettings : OculaRoute
 
     @Serializable
-    data object GazeCalibration : OculaRoute
+    data class GazeCalibration(val recalibrate: Boolean = false) : OculaRoute
 }
 
 /**

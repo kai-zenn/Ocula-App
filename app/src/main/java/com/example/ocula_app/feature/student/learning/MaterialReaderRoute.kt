@@ -102,14 +102,6 @@ fun MaterialReaderRoute(
                 return@LaunchedEffect
             }
 
-            val extension = attachment.fileType.substringAfterLast('.', attachment.fileType).lowercase()
-            if (extension != "pdf" && !attachment.fileName.endsWith(".pdf", ignoreCase = true)) {
-                state = MaterialReaderState.Failed(
-                    "Pratinjau PDF belum tersedia untuk lampiran ini. Buka file melalui tombol file asli.",
-                )
-                return@LaunchedEffect
-            }
-
             val targetFile = File(context.cacheDir, "material-previews/$attachmentId.pdf")
             fileBeingOpened = targetFile
             if (!targetFile.exists() || !hasPdfHeader(targetFile)) {
@@ -132,6 +124,13 @@ fun MaterialReaderRoute(
             }
             if (!targetFile.exists() || targetFile.length() == 0L) {
                 state = MaterialReaderState.Failed("File PDF kosong atau gagal disimpan.")
+                return@LaunchedEffect
+            }
+            if (!hasPdfHeader(targetFile)) {
+                targetFile.delete()
+                state = MaterialReaderState.Failed(
+                    "Pratinjau PDF belum tersedia untuk lampiran ini. Buka file melalui tombol file asli.",
+                )
                 return@LaunchedEffect
             }
 
