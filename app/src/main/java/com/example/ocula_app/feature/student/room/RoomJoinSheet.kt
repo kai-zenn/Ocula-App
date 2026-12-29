@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.ocula_app.R
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 
 private val JoinPrimaryPressed = Color(0xFF0A6E66)
 private val JoinPrimary = Color(0xFF0E8A7F)
@@ -70,7 +71,7 @@ fun RoomJoinSheetContent(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = onClose) {
+            IconButton(onClick = onClose, modifier = Modifier.gazeTarget { onClose() }) {
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = "Tutup",
@@ -147,7 +148,8 @@ fun RoomJoinSheetContent(
             onClick = onJoin,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 56.dp),
+                .heightIn(min = 56.dp)
+                .gazeTarget { onJoin() },
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = JoinPrimaryPressed,

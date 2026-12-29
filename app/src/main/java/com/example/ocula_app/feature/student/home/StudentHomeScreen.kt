@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ocula_app.R
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 import com.example.ocula_app.ui.components.AppButton
 import com.example.ocula_app.ui.components.OculaEmptyState
 import com.example.ocula_app.ui.components.OculaTextureSheetScreen
@@ -121,7 +122,10 @@ fun StudentHomeScreen(
                         modifier = Modifier.weight(1f),
                         style = OculaBody.copy(fontSize = 14.sp, lineHeight = 20.sp, color = Error),
                     )
-                    TextButton(onClick = onDismissError) {
+                    TextButton(
+                        onClick = onDismissError,
+                        modifier = Modifier.gazeTarget { onDismissError() },
+                    ) {
                         Text("Tutup")
                     }
                 }

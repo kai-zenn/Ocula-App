@@ -39,6 +39,7 @@ import com.example.ocula_app.ui.theme.Primary
 import com.example.ocula_app.ui.theme.PrimaryPressed
 import com.example.ocula_app.ui.theme.PrimarySoft
 import com.example.ocula_app.ui.theme.TextPrimary
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 
 enum class AppButtonVariant {
     Primary,
@@ -109,6 +110,7 @@ fun AppButton(
             scaleX = pressScale
             scaleY = pressScale
         }
+        .gazeTarget(enabled = isEnabled) { if (isEnabled) onClick() }
 
     Button(
         onClick = onClick,

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.example.ocula_app.core.gaze.source.GazeConfig
 import com.example.ocula_app.core.gaze.source.GazeSource
 import com.example.ocula_app.core.gaze.source.GazeSourceType
+import com.example.ocula_app.core.gaze.source.MockGazeSource
 
 /**
  * Menyalakan sumber gaze selama layar aktif (ON_START) dan mematikannya saat
@@ -39,8 +41,14 @@ import com.example.ocula_app.core.gaze.source.GazeSourceType
 fun GazeInputHost(
     source: GazeSource,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    if (!enabled) {
+        content()
+        return
+    }
+
     if (GazeConfig.sourceType == GazeSourceType.MOCK) {
         GazeLifecycle(source)
         content()
@@ -55,6 +63,7 @@ fun GazeInputHost(
         )
     }
     var denied by remember { mutableStateOf(false) }
+    var useTouchOnly by remember { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -66,6 +75,8 @@ fun GazeInputHost(
     if (granted) {
         GazeLifecycle(source)
         content()
+    } else if (useTouchOnly) {
+        content()
     } else {
         Column(
             modifier = modifier
@@ -75,7 +86,7 @@ fun GazeInputHost(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "Ocula membutuhkan kamera depan untuk membaca arah pandangan. Gambar tidak disimpan.",
+                text = "Ocula membutuhkan izin kamera depan untuk mengaktifkan kontrol dengan arah pandangan.",
                 style = MaterialTheme.typography.bodyLarge,
             )
             Button(
@@ -83,6 +94,9 @@ fun GazeInputHost(
                 modifier = Modifier.padding(top = 16.dp),
             ) {
                 Text("Izinkan kamera")
+            }
+            TextButton(onClick = { useTouchOnly = true }) {
+                Text("Gunakan sentuhan dulu")
             }
             if (denied) {
                 Text(
@@ -122,7 +136,7 @@ private fun GazeLifecycle(source: GazeSource) {
 private fun GazeInputHostPreview() {
     // Preview memakai mock sehingga tidak meminta izin kamera.
     MaterialTheme {
-        GazeInputHost(source = com.example.ocula_app.core.gaze.source.MockGazeSource()) {
+        GazeInputHost(source = MockGazeSource()) {
             Text("Konten layar")
         }
     }

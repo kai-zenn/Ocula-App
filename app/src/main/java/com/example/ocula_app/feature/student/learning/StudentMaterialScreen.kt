@@ -26,6 +26,7 @@ fun StudentMaterialScreen(
     onDismissUpdateProgressError: () -> Unit,
     modifier: Modifier = Modifier,
     onDownloadAttachment: (MaterialAttachment) -> Unit = {},
+    onNavigateToReader: (attachmentId: String) -> Unit = {},
 ) {
     val material = uiState.material
     Box(modifier = modifier.fillMaxSize()) {
@@ -74,13 +75,30 @@ fun StudentMaterialScreen(
                 }
                 val firstAttachment = uiState.attachments.firstOrNull()
 
+                val attachmentPreview = when {
+                    uiState.isLoadingAttachments -> AttachmentPreviewUi.Loading(
+                        fileName = firstAttachment?.fileName ?: "Lampiran",
+                    )
+                    uiState.attachmentError != null && firstAttachment == null -> AttachmentPreviewUi.Failed(
+                        fileName = "Lampiran",
+                    )
+                    firstAttachment != null -> AttachmentPreviewUi.Ready(
+                        fileName = firstAttachment.fileName,
+                        info = formatFileSize(firstAttachment.sizeBytes),
+                    )
+                    else -> AttachmentPreviewUi.None
+                }
+
                 MateriDetailScreen(
                     title = material.title,
                     blocks = blocks,
-                    attachmentName = firstAttachment?.fileName,
-                    attachmentInfo = firstAttachment?.let { formatFileSize(it.sizeBytes) },
+                    attachment = attachmentPreview,
+                    progressStatus = uiState.progressStatus,
                     onBack = onBack,
-                    onDownloadAttachment = {
+                    onOpenReader = {
+                        firstAttachment?.let { onNavigateToReader(it.id) }
+                    },
+                    onOpenOriginal = {
                         firstAttachment?.let { onDownloadAttachment(it) }
                     },
                     onFinishReading = onMarkCompleted,

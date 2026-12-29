@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.ocula_app.ui.theme.Border
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 import com.example.ocula_app.ui.theme.OculaLabelStudent
 import com.example.ocula_app.ui.theme.PrimaryPressed
 import com.example.ocula_app.ui.theme.Surface
@@ -98,6 +99,7 @@ private fun StudentBottomBarItem(
     Column(
         modifier = modifier
             .fillMaxHeight()
+            .gazeTarget { onClick() }
             .clickable(role = Role.Tab, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

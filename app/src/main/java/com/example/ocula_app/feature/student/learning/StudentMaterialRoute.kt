@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun StudentMaterialRoute(
     viewModel: StudentMaterialViewModel,
     onNavigateBack: (progressChanged: Boolean) -> Unit,
+    onNavigateToReader: (attachmentId: String) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -29,5 +30,6 @@ fun StudentMaterialRoute(
         onMarkCompleted = { viewModel.onMarkCompleted() },
         onDismissUpdateProgressError = { viewModel.onDismissUpdateProgressError() },
         onDownloadAttachment = { attachment -> viewModel.downloadAndOpenAttachment(context, attachment) },
+        onNavigateToReader = onNavigateToReader,
     )
 }

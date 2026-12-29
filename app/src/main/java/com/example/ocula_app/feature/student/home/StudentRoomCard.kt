@@ -27,6 +27,7 @@ import com.example.ocula_app.ui.theme.OculaStudentSection
 import com.example.ocula_app.ui.theme.Outline
 import com.example.ocula_app.ui.theme.PrimarySoft
 import com.example.ocula_app.ui.theme.Surface
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 
 /**
  * Komponen kartu ruang belajar: menampilkan nama ruang dan deskripsi singkat.
@@ -50,6 +51,7 @@ fun StudentRoomCard(
             .clip(shape)
             .background(if (isPressed) PrimarySoft else Surface)
             .border(1.dp, Outline, shape)
+            .gazeTarget { onClick() }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

@@ -3,6 +3,8 @@ package com.example.ocula_app.di
 import android.content.Context
 import android.util.Log
 import com.example.ocula_app.BuildConfig
+import com.example.ocula_app.core.gaze.calibration.GazeCalibrator
+import com.example.ocula_app.core.gaze.calibration.UnsupportedGazeCalibrator
 import com.example.ocula_app.core.network.ApiErrorParser
 import com.example.ocula_app.core.network.AuthHeaderInterceptor
 import com.example.ocula_app.core.network.NetworkClients
@@ -16,6 +18,8 @@ import com.example.ocula_app.core.gaze.source.GazeConfig
 import com.example.ocula_app.core.gaze.source.GazeSource
 import com.example.ocula_app.core.gaze.source.GazeSourceType
 import com.example.ocula_app.core.gaze.source.MockGazeSource
+import com.example.ocula_app.data.local.calibration.DataStoreGazeCalibrationRepository
+import com.example.ocula_app.data.local.calibration.gazeCalibrationDataStore
 import com.example.ocula_app.data.local.session.AndroidKeystoreSessionCrypto
 import com.example.ocula_app.data.local.session.EncryptedSessionStore
 import com.example.ocula_app.data.local.session.JsonSessionSerializer
@@ -43,6 +47,7 @@ import com.example.ocula_app.data.repository.TeacherQuizRepositoryImpl
 import com.example.ocula_app.data.repository.TeacherSpaceRepositoryImpl
 import com.example.ocula_app.domain.model.SessionState
 import com.example.ocula_app.domain.repository.AuthRepository
+import com.example.ocula_app.domain.repository.GazeCalibrationRepository
 import com.example.ocula_app.domain.repository.MaterialAttachmentRepository
 import com.example.ocula_app.domain.repository.SessionStore
 import com.example.ocula_app.domain.repository.StudentContentRepository
@@ -168,6 +173,14 @@ class AppContainer(
             GazeSourceType.EYEDID -> EyedidGazeSource(appContext, GazeConfig.eyedidLicenseKey)
             GazeSourceType.MOCK -> MockGazeSource()
         }
+    }
+
+    val gazeCalibrator: GazeCalibrator by lazy {
+        (gazeSource as? GazeCalibrator) ?: UnsupportedGazeCalibrator
+    }
+
+    val gazeCalibrationRepository: GazeCalibrationRepository by lazy {
+        DataStoreGazeCalibrationRepository(appContext.gazeCalibrationDataStore)
     }
 
     // 5. Repositories

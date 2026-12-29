@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ocula_app.R
+import com.example.ocula_app.ui.theme.Manrope
+import com.example.ocula_app.core.gaze.ui.gazeTarget
 
 // Warna bersama, gaya teks, dan komponen tata letak untuk layar ruang belajar siswa.
 
@@ -77,24 +79,28 @@ internal val RoomSectionStyle = TextStyle(
 )
 
 internal val RoomBodyStyle = TextStyle(
+    fontFamily = Manrope,
     fontSize = 18.sp,
     lineHeight = 28.sp,
     fontWeight = FontWeight.Normal,
 )
 
 internal val RoomCaptionStyle = TextStyle(
+    fontFamily = Manrope,
     fontSize = 13.sp,
     lineHeight = 18.sp,
     fontWeight = FontWeight.Medium,
 )
 
 internal val RoomLabelStyle = TextStyle(
+    fontFamily = Manrope,
     fontSize = 15.sp,
     lineHeight = 20.sp,
     fontWeight = FontWeight.SemiBold,
 )
 
 internal val RoomButtonStyle = TextStyle(
+    fontFamily = Manrope,
     fontSize = 16.sp,
     lineHeight = 22.sp,
     fontWeight = FontWeight.SemiBold,
@@ -171,7 +177,7 @@ internal fun RoomSolidHeader(
             .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 36.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
+        IconButton(onClick = onBack, modifier = Modifier.gazeTarget { onBack() }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Kembali",
@@ -222,6 +228,7 @@ internal fun RoomTabRow(
                     modifier = Modifier
                         .weight(1f)
                         .height(56.dp)
+                        .gazeTarget { onSelect(tab) }
                         .clickable { onSelect(tab) },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -307,7 +314,8 @@ internal fun RoomPrimaryButton(
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp),
+            .heightIn(min = 56.dp)
+            .gazeTarget(enabled = enabled) { if (enabled) onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = RoomPrimaryPressed,
