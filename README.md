@@ -162,8 +162,7 @@ Mode sumber gaze dapat dikonfigurasi menggunakan flag `-PGAZE_SOURCE`:
 
 ---
 
-## 11. Repository dan License
+## 11. Repository
 
 - **Android Repository:** [kai-zenn/Ocula-App](https://github.com/kai-zenn/Ocula-App)
 - **Backend Repository:** [kai-zenn/Ocula-Backend](https://github.com/kai-zenn/Ocula-Backend)
-- **License:** Hak cipta dilindungi. Proyek Traspac Competition 2027.
